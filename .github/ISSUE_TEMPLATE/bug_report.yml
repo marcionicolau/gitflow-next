@@ -1,0 +1,46 @@
+name: Bug report
+description: Report something that isn't working
+title: "fix: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report a bug!
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect to happen instead?
+      placeholder: gfn release finish crashed with...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Commands you ran, in order — copy/pasteable if possible.
+      placeholder: |
+        gfn feature start foo
+        ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: gfn version
+      description: Output of `gfn --version` or the installed package version.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output or logs
+      render: shell

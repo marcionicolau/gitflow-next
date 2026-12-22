@@ -1,5 +1,11 @@
 # gitflow-next
 
+[![release](https://img.shields.io/github/v/release/marcionicolau/gitflow-next)](https://github.com/marcionicolau/gitflow-next/releases)
+[![license](https://img.shields.io/github/license/marcionicolau/gitflow-next)](LICENSE)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
+[![node >=20](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](https://nodejs.org)
+[![package](https://img.shields.io/badge/npm-github%20packages-blue)](https://github.com/marcionicolau/gitflow-next/packages)
+
 A TypeScript/[Ink](https://github.com/vadimdemedes/ink) CLI for branching workflows in modern,
 AI-agentic, spec-driven development. Interactive when you want it, scriptable when your agent needs it.
 
@@ -14,8 +20,19 @@ gfn modernizes classic [git-flow](https://nvie.com/posts/a-successful-git-branch
 
 ## Install
 
+The package is published to **GitHub Packages** as `@marcionicolau/gitflow-next`.
+GitHub Packages requires authentication even for public packages, so first add to `~/.npmrc`:
+
+```
+@marcionicolau:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN
+```
+
+The token can be a classic PAT with the `read:packages` scope — nothing else is needed
+for install-only use. Then:
+
 ```sh
-npm install -g gitflow-next    # or: pnpm add -g gitflow-next
+pnpm add -g @marcionicolau/gitflow-next    # or: npm install -g @marcionicolau/gitflow-next
 ```
 
 This exposes two equivalent bins: **`gitflow-next`** and the short **`gfn`** —
