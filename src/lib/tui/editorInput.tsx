@@ -1,32 +1,6 @@
 import React, {useState} from 'react';
 import {Box, Text, useInput} from 'ink';
-
-// Per-kind session history — survives re-mounts within the process lifetime.
-const historyStore = new Map<string, string[]>();
-
-function historyFor(kind?: string): string[] {
-	if (!kind) {
-		return [];
-	}
-
-	return historyStore.get(kind) ?? [];
-}
-
-function pushHistory(kind: string | undefined, value: string): void {
-	if (!kind || !value) {
-		return;
-	}
-
-	const list = historyStore.get(kind) ?? [];
-	if (list[0] !== value) {
-		list.unshift(value);
-		if (list.length > 50) {
-			list.length = 50;
-		}
-
-		historyStore.set(kind, list);
-	}
-}
+import {historyFor, pushHistory} from './history.js';
 
 export type EditorInputProps = {
 	placeholder?: string;
@@ -35,12 +9,18 @@ export type EditorInputProps = {
 	// History bucket key — inputs sharing a kind share recallable history.
 	historyKind?: string;
 	defaultValue?: string;
+	// Secondary text shown next to each suggestion.
+	describe?: (suggestion: string) => string | undefined;
+	// Return an error message to keep the prompt open.
+	validate?: (value: string) => string | undefined;
+	// Called on every edit, for live previews.
+	onChange?: (value: string) => void;
+	onCancel?: () => void;
+	maxVisible?: number;
 	onSubmit: (value: string) => void;
 };
 
-const maxVisibleSuggestions = 6;
-
-export function EditorInput({placeholder, suggestions, historyKind, defaultValue = '', onSubmit}: EditorInputProps) {
+export function EditorInput({placeholder, suggestions, historyKind, defaultValue = '', describe, validate, onChange, onCancel, maxVisible = 6, onSubmit}: EditorInputProps) {
 	const [value, setValue] = useState(defaultValue);
 	const [cursor, setCursor] = useState(defaultValue.length);
 	// -1: no highlight (list visible but passive); >= 0: highlighted row, Enter inserts.
@@ -48,21 +28,36 @@ export function EditorInput({placeholder, suggestions, historyKind, defaultValue
 	const [dismissed, setDismissed] = useState(false);
 	const [historyIndex, setHistoryIndex] = useState(-1);
 	const [draft, setDraft] = useState('');
+	const [error, setError] = useState<string>();
 
 	const source = typeof suggestions === 'function' ? suggestions(value) : (suggestions ?? []);
 	const filtered = source.filter(s => s.toLowerCase().includes(value.toLowerCase()) && s !== value);
 	const open = !dismissed && filtered.length > 0;
-	const visible = filtered.slice(0, maxVisibleSuggestions);
+	// Scroll the window so the highlighted row stays on screen.
+	const offset = Math.max(0, highlight - maxVisible + 1);
+	const visible = filtered.slice(offset, offset + maxVisible);
 	const inlineTop = filtered[0];
 
-	function apply(next: string, nextCursor?: number) {
+	function change(next: string) {
 		setValue(next);
+		setError(undefined);
+		onChange?.(next);
+	}
+
+	function apply(next: string, nextCursor?: number) {
+		change(next);
 		setCursor(nextCursor ?? next.length);
 		setHighlight(-1);
 		setHistoryIndex(-1);
 	}
 
 	function submit(v: string) {
+		const problem = validate?.(v);
+		if (problem) {
+			setError(problem);
+			return;
+		}
+
 		pushHistory(historyKind, v);
 		onSubmit(v);
 	}
@@ -74,15 +69,24 @@ export function EditorInput({placeholder, suggestions, historyKind, defaultValue
 			if (open) {
 				setDismissed(true);
 				setHighlight(-1);
+			} else {
+				onCancel?.();
 			}
 
 			return;
 		}
 
 		if (key.return) {
-			if (highlight >= 0 && visible[highlight] !== undefined) {
-				setDismissed(false);
-				apply(visible[highlight]!);
+			// In a described menu, Enter on a partial word takes the top match.
+			const picked = open ? (filtered[highlight] ?? (describe && value ? filtered[0] : undefined)) : undefined;
+			if (picked !== undefined) {
+				setDismissed(true);
+				apply(picked);
+				// A described menu picks in one step; plain autocomplete only inserts.
+				if (describe) {
+					submit(picked);
+				}
+
 				return;
 			}
 
@@ -90,47 +94,36 @@ export function EditorInput({placeholder, suggestions, historyKind, defaultValue
 			return;
 		}
 
-		if (key.upArrow) {
-			if (open && filtered.length > 0) {
-				setHighlight(h => (h <= 0 ? Math.min(filtered.length, maxVisibleSuggestions) - 1 : h - 1));
+		if (key.upArrow || key.downArrow) {
+			const step = key.upArrow ? -1 : 1;
+			// An untouched empty prompt recalls history first; otherwise arrows walk the list.
+			const recall = historyIndex >= 0 || (key.upArrow && value === '' && highlight === -1 && history.length > 0);
+			if (open && !recall) {
+				setHighlight(h => (h === -1 && step === -1 ? filtered.length - 1 : (h + step + filtered.length) % filtered.length));
 				return;
 			}
 
-			if (history.length > 0) {
-				const next = Math.min(historyIndex + 1, history.length - 1);
-				if (historyIndex === -1) {
-					setDraft(value);
-				}
-
-				setHistoryIndex(next);
-				setValue(history[next]!);
-				setCursor(history[next]!.length);
-			}
-
-			return;
-		}
-
-		if (key.downArrow) {
-			if (open && filtered.length > 0) {
-				setHighlight(h => (h >= Math.min(filtered.length, maxVisibleSuggestions) - 1 ? 0 : h + 1));
+			const next = Math.max(-1, Math.min(historyIndex - step, history.length - 1));
+			if (next === historyIndex) {
 				return;
 			}
 
-			if (historyIndex >= 0) {
-				const next = historyIndex - 1;
-				setHistoryIndex(next);
-				const v = next === -1 ? draft : history[next]!;
-				setValue(v);
-				setCursor(v.length);
+			if (historyIndex === -1) {
+				setDraft(value);
 			}
 
+			const recalled = next === -1 ? draft : history[next]!;
+			setHistoryIndex(next);
+			change(recalled);
+			setCursor(recalled.length);
+			setDismissed(true);
 			return;
 		}
 
 		setDismissed(false);
 
-		if ((key.tab || (key.rightArrow && cursor === value.length)) && inlineTop) {
-			apply(inlineTop);
+		if ((key.tab || (key.rightArrow && cursor === value.length)) && open) {
+			apply(filtered[highlight] ?? inlineTop!);
 			return;
 		}
 
@@ -157,6 +150,12 @@ export function EditorInput({placeholder, suggestions, historyKind, defaultValue
 			return;
 		}
 
+		if (key.ctrl && input === 'w') {
+			const head = value.slice(0, cursor).replace(/\S+\s*$/, '');
+			apply(head + value.slice(cursor), head.length);
+			return;
+		}
+
 		if (key.ctrl && input === 'u') {
 			apply('', 0);
 			return;
@@ -179,31 +178,40 @@ export function EditorInput({placeholder, suggestions, historyKind, defaultValue
 
 	return (
 		<Box flexDirection="column">
-			<Box>
+			<Box borderStyle="round" borderColor={error ? 'red' : 'gray'} paddingX={1}>
 				<Text color="cyan">❯ </Text>
 				{value.length === 0 && placeholder ? (
-					<>
+					<Text>
 						<Text inverse> </Text>
 						<Text dimColor>{placeholder}</Text>
-					</>
+					</Text>
 				) : (
 					<Text>
 						{before}
 						<Text inverse>{at}</Text>
 						{after}
+						{open && highlight === -1 && value.length > 0 && cursor === value.length && inlineTop?.startsWith(value) ? (
+							<Text dimColor>{inlineTop.slice(value.length)}</Text>
+						) : undefined}
 					</Text>
 				)}
-				{open && highlight === -1 && inlineTop && inlineTop !== value && inlineTop.startsWith(value) && value.length > 0 ? (
-					<Text dimColor>{inlineTop.slice(value.length)}</Text>
-				) : undefined}
 			</Box>
+			{error ? <Text color="red">  ✖ {error}</Text> : undefined}
 			{open
-				? visible.map((s, i) => (
-						<Text key={s} inverse={i === highlight} dimColor={i !== highlight}>
-							{'  '}{s}
-						</Text>
-					))
+				? visible.map((s, i) => {
+						const active = i + offset === highlight;
+						return (
+							<Text key={s} wrap="truncate">
+								<Text color={active ? 'cyan' : undefined} bold={active}>
+									{active ? '❯ ' : '  '}
+									{describe ? s.padEnd(10) : s}
+								</Text>
+								{describe ? <Text dimColor={!active}> {describe(s)}</Text> : undefined}
+							</Text>
+						);
+					})
 				: undefined}
+			{open && filtered.length > offset + maxVisible ? <Text dimColor>  ↓ {filtered.length - offset - maxVisible} more</Text> : undefined}
 		</Box>
 	);
 }

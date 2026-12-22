@@ -1,0 +1,12 @@
+# Git Branching Workflow Extension Configuration
+# Interop settings managed by gfn — spec-kit branches land in gfn's feature/*
+# namespace and auto-commits use conventional commit messages.
+
+branch_numbering: sequential
+branch_template: ""
+branch_prefix: "feature"
+init_commit_message: "chore: initial commit"
+commit_style: conventional
+
+auto_commit:
+  default: true

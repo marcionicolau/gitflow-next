@@ -9,6 +9,7 @@ import {allocSpecId, kebabCase, scaffoldSpec} from '../../lib/specs.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
 import {EditorInput} from '../../lib/tui/editorInput.js';
 import {Chrome, KeyHints} from '../../lib/tui/chrome.js';
+import {EscCancel} from '../../lib/tui/cancel.js';
 
 export const args = zod.tuple([
 	zod
@@ -96,7 +97,7 @@ export default function FeatureStart({args: [nameArg], options: opts}: Props) {
 			<Box flexDirection="column">
 				<Chrome />
 				<Text bold>Feature name</Text>
-				<EditorInput historyKind="feature-name" placeholder="e.g. user-auth" onSubmit={value => {
+				<EditorInput onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} historyKind="feature-name" placeholder="e.g. user-auth" onSubmit={value => {
 					const feature = kebabCase(value);
 					if (!feature) {
 						setPhase({name: 'error', message: 'Feature name must contain at least one letter or digit.'});
@@ -109,7 +110,7 @@ export default function FeatureStart({args: [nameArg], options: opts}: Props) {
 						setPhase({name: 'spec', config: phase.config, feature});
 					}
 				}} />
-				<KeyHints>↑/↓ history · enter submit</KeyHints>
+				<KeyHints>↑/↓ history · enter submit · esc cancel</KeyHints>
 			</Box>
 		);
 	}
@@ -122,6 +123,7 @@ export default function FeatureStart({args: [nameArg], options: opts}: Props) {
 					<Text>Create a spec scaffold in specs/ for</Text>
 					<Text bold color="cyan">{phase.feature}</Text>
 					<Text>?</Text>
+					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 					<ConfirmInput
 						defaultChoice="confirm"
 						onConfirm={() => {

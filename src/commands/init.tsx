@@ -8,6 +8,7 @@ import {specsReadme} from '../lib/templates/spec.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../lib/ui.js';
 import fs from 'node:fs';
 import path from 'node:path';
+import {EscCancel} from '../lib/tui/cancel.js';
 
 export const options = zod.object({
 	mode: zod.enum(['git-flow', 'main']).optional().describe('Workflow mode'),
@@ -101,6 +102,7 @@ export default function Init({options: opts}: Props) {
 		return (
 			<Box flexDirection="column">
 				<Text bold>Choose a workflow mode</Text>
+				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 				<Select
 					options={[
 						{label: 'git-flow — main + dev integration branch, release branches (classic, structured)', value: 'git-flow' as const},
@@ -116,6 +118,7 @@ export default function Init({options: opts}: Props) {
 		return (
 			<Box flexDirection="column">
 				<Text>Main branch name (default: {defaults.main})</Text>
+				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 				<TextInput
 					placeholder={defaults.main}
 					onSubmit={value => {
@@ -131,6 +134,7 @@ export default function Init({options: opts}: Props) {
 		return (
 			<Box flexDirection="column">
 				<Text>Integration (develop) branch name (default: develop)</Text>
+				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 				<TextInput
 					placeholder="develop"
 					onSubmit={value => {
@@ -146,6 +150,7 @@ export default function Init({options: opts}: Props) {
 		return (
 			<Box flexDirection="column">
 				<Text>Initial version (default: {defaults.version})</Text>
+				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 				<TextInput
 					placeholder={defaults.version}
 					onSubmit={value => {
@@ -178,6 +183,7 @@ export default function Init({options: opts}: Props) {
 				<Text>  version:  {config.version}</Text>
 				<Box marginTop={1} gap={1}>
 					<Text>Proceed?</Text>
+					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 					<ConfirmInput
 						defaultChoice="confirm"
 						onConfirm={() => setPhase({name: 'run', config})}

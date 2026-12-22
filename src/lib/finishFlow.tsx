@@ -6,6 +6,7 @@ import {currentBranch, git, isWorkingTreeClean, listBranches} from './git.js';
 import {analyzeCommits, type CommitAnalysis} from './conventional.js';
 import {Failure, Success, TaskRunner, type Step} from './ui.js';
 import type {FlowKind} from './startFlow.js';
+import {EscCancel} from './tui/cancel.js';
 
 
 async function analyzeBranch(config: Gf2Config, branch: string): Promise<CommitAnalysis | undefined> {
@@ -74,6 +75,7 @@ export function FinishFlow({kind}: {kind: FlowKind}) {
 		return (
 			<Box flexDirection="column">
 				<Text bold>Which {kind} branch do you want to finish?</Text>
+				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 				<Select
 					options={phase.branches.map(b => ({label: b, value: b}))}
 					onChange={branch => {
@@ -116,6 +118,7 @@ export function FinishFlow({kind}: {kind: FlowKind}) {
 					) : undefined}{' '}
 					and delete the branch?
 				</Text>
+				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 				<ConfirmInput
 					defaultChoice={showHotfixWarning ? 'cancel' : 'confirm'}
 					onConfirm={() => setPhase({name: 'run', config: phase.config, branch: phase.branch})}
