@@ -13,5 +13,7 @@
 	"versionFiles": [
 		"package.json"
 	],
-	"agents": []
+	"agents": [
+		"devin"
+	]
 }
