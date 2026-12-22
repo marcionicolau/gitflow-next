@@ -6,6 +6,8 @@ import {currentBranch, git, isWorkingTreeClean, listBranches} from './git.js';
 import {analyzeCommits, type CommitAnalysis} from './conventional.js';
 import {Failure, Success, TaskRunner, type Step} from './ui.js';
 import type {FlowKind} from './startFlow.js';
+import {EscCancel} from './tui/cancel.js';
+import {Interactive} from './tui/interactive.js';
 
 
 async function analyzeBranch(config: Gf2Config, branch: string): Promise<CommitAnalysis | undefined> {
@@ -72,17 +74,20 @@ export function FinishFlow({kind}: {kind: FlowKind}) {
 
 	if (phase.name === 'pick') {
 		return (
-			<Box flexDirection="column">
-				<Text bold>Which {kind} branch do you want to finish?</Text>
-				<Select
-					options={phase.branches.map(b => ({label: b, value: b}))}
-					onChange={branch => {
-						analyzeBranch(phase.config, branch).then(analysis =>
-							setPhase({name: 'confirm', config: phase.config, branch, analysis}),
-						);
-					}}
-				/>
-			</Box>
+			<Interactive hint="Finishing is confirmed by hand: run it in a terminal.">
+				<Box flexDirection="column">
+					<Text bold>Which {kind} branch do you want to finish?</Text>
+					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
+					<Select
+						options={phase.branches.map(b => ({label: b, value: b}))}
+						onChange={branch => {
+							analyzeBranch(phase.config, branch).then(analysis =>
+								setPhase({name: 'confirm', config: phase.config, branch, analysis}),
+							);
+						}}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 
@@ -91,37 +96,40 @@ export function FinishFlow({kind}: {kind: FlowKind}) {
 		const violations = phase.analysis ? phase.analysis.counts.feat + phase.analysis.counts.breaking : 0;
 		const showHotfixWarning = kind === 'hotfix' && violations > 0;
 		return (
-			<Box flexDirection="column">
-				{showHotfixWarning ? (
-					<Box flexDirection="column" marginBottom={1}>
-						<Text color="yellow" bold>
-							⚠ Hotfix policy warning: this branch contains {violations}{' '}
-							{phase.analysis!.counts.breaking > 0 ? 'breaking/' : ''}feat commit(s).
-						</Text>
-						<Text color="yellow">
-							Hotfixes are production patches — only fix/perf commits belong here.
-							{phase.analysis!.counts.breaking > 0 ? ' A breaking change in a patch release violates semver.' : ''}
-						</Text>
-						<Text dimColor>Finishing anyway merges them into a patch release. Default is No.</Text>
-					</Box>
-				) : undefined}
-				<Text>
-					Finish <Text color="cyan" bold>{phase.branch}</Text>: merge into{' '}
-					<Text color="green" bold>{phase.config.branches.main}</Text>, tag{' '}
-					<Text color="magenta" bold>v{version}</Text>
-					{phase.config.mode === 'git-flow' ? (
-						<>
-							, backmerge into <Text color="green" bold>{phase.config.branches.dev}</Text>
-						</>
-					) : undefined}{' '}
-					and delete the branch?
-				</Text>
-				<ConfirmInput
-					defaultChoice={showHotfixWarning ? 'cancel' : 'confirm'}
-					onConfirm={() => setPhase({name: 'run', config: phase.config, branch: phase.branch})}
-					onCancel={() => setPhase({name: 'error', message: 'Aborted.'})}
-				/>
-			</Box>
+			<Interactive hint="Finishing is confirmed by hand: run it in a terminal.">
+				<Box flexDirection="column">
+					{showHotfixWarning ? (
+						<Box flexDirection="column" marginBottom={1}>
+							<Text color="yellow" bold>
+								⚠ Hotfix policy warning: this branch contains {violations}{' '}
+								{phase.analysis!.counts.breaking > 0 ? 'breaking/' : ''}feat commit(s).
+							</Text>
+							<Text color="yellow">
+								Hotfixes are production patches — only fix/perf commits belong here.
+								{phase.analysis!.counts.breaking > 0 ? ' A breaking change in a patch release violates semver.' : ''}
+							</Text>
+							<Text dimColor>Finishing anyway merges them into a patch release. Default is No.</Text>
+						</Box>
+					) : undefined}
+					<Text>
+						Finish <Text color="cyan" bold>{phase.branch}</Text>: merge into{' '}
+						<Text color="green" bold>{phase.config.branches.main}</Text>, tag{' '}
+						<Text color="magenta" bold>v{version}</Text>
+						{phase.config.mode === 'git-flow' ? (
+							<>
+								, backmerge into <Text color="green" bold>{phase.config.branches.dev}</Text>
+							</>
+						) : undefined}{' '}
+						and delete the branch?
+					</Text>
+					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
+					<ConfirmInput
+						defaultChoice={showHotfixWarning ? 'cancel' : 'confirm'}
+						onConfirm={() => setPhase({name: 'run', config: phase.config, branch: phase.branch})}
+						onCancel={() => setPhase({name: 'error', message: 'Aborted.'})}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 

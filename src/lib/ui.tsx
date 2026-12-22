@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {Box, Text, useStdout} from 'ink';
+import {Box, Static, Text, useStdout} from 'ink';
 import {Spinner, StatusMessage} from '@inkjs/ui';
 import {gitErrorMessage} from './git.js';
 
@@ -22,6 +22,17 @@ export function TaskRunner({
 	const [states, setStates] = useState<StepState[]>(() => steps.map(() => 'pending'));
 	const [messages, setMessages] = useState<string[]>(() => steps.map(() => ''));
 	const [error, setError] = useState<string>();
+	const [durations, setDurations] = useState<number[]>([]);
+	const [outcome, setOutcome] = useState<{error?: Error}>();
+
+	// Report only after the last step has been committed to the scrollback —
+	// parents unmount the runner as soon as they hear it finished.
+	useEffect(() => {
+		if (outcome) {
+			onFinish?.(outcome.error);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [outcome]);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -30,25 +41,29 @@ export function TaskRunner({
 			for (const [index, step] of steps.entries()) {
 				if (cancelled) return;
 				setStates(prev => prev.map((s, i) => (i === index ? 'running' : s)));
+				const startedAt = Date.now();
 				try {
 					// eslint-disable-next-line no-await-in-loop
 					const message = await step.run();
 					if (cancelled) return;
-					setStates(prev => prev.map((s, i) => (i === index ? 'done' : s)));
+					const elapsed = Date.now() - startedAt;
+					setDurations(prev => Object.assign([...prev], {[index]: elapsed}));
 					if (message) {
 						setMessages(prev => prev.map((m, i) => (i === index ? message : m)));
 					}
+
+					setStates(prev => prev.map((s, i) => (i === index ? 'done' : s)));
 				} catch (error_) {
 					if (cancelled) return;
 					setStates(prev => prev.map((s, i) => (i === index ? 'failed' : s)));
 					const text = gitErrorMessage(error_);
 					setError(text);
-					onFinish?.(error_ instanceof Error ? error_ : new Error(text));
+					setOutcome({error: error_ instanceof Error ? error_ : new Error(text)});
 					return;
 				}
 			}
 
-			onFinish?.();
+			setOutcome({});
 		})();
 
 		return () => {
@@ -58,54 +73,50 @@ export function TaskRunner({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	// Windowing: when steps exceed the terminal budget, oldest collapsed steps
-	// fold into a summary line — running/failed cards are always kept visible.
-	const lineBudget = Math.max(rows - 6, 4);
-	let hidden = 0;
-	if (steps.length > lineBudget) {
-		hidden = steps.length - lineBudget;
-	}
-
-	const visibleSteps = steps.map((step, index) => ({step, index})).slice(hidden);
+	// Finished steps go to <Static>: they stay readable in the scrollback after
+	// the flow ends. The live region holds only what is running or still pending.
+	const indexed = steps.map((step, index) => ({step, index}));
+	const finished = indexed.filter(({index}) => states[index] === 'done' || states[index] === 'failed');
+	const remaining = indexed.slice(finished.length);
+	const shown = remaining.slice(0, Math.max(rows - 6, 4));
+	const later = remaining.length - shown.length;
 
 	return (
 		<Box flexDirection="column">
-			{hidden > 0 ? <Text dimColor>… {hidden} earlier step{hidden === 1 ? '' : 's'} collapsed</Text> : undefined}
-			{visibleSteps.map(({step, index}) => {
-				const state = states[index]!;
-				const detail = messages[index];
-				const failedBefore = error !== undefined && state === 'pending';
-
-				if (state === 'running') {
+			{/* Piped output keeps just the final result. */}
+			<Static items={(stdout as unknown as {isTTY?: boolean} | undefined)?.isTTY ? finished : []}>
+				{({step, index}) => {
+					const failed = states[index] === 'failed';
+					const elapsed = durations[index] ?? 0;
 					return (
-						<Box key={step.title} borderStyle="round" borderColor="cyan" paddingX={1} gap={1}>
-							<Spinner />
-							<Text bold>{step.title}</Text>
+						<Box key={step.title} gap={1}>
+							<Text color={failed ? 'red' : 'green'}>{failed ? '✖' : '✔'}</Text>
+							<Text color={failed ? 'red' : undefined}>{step.title}</Text>
+							{messages[index] ? <Text dimColor>({messages[index]})</Text> : undefined}
+							{elapsed >= 1000 ? <Text dimColor>{(elapsed / 1000).toFixed(1)}s</Text> : undefined}
 						</Box>
 					);
-				}
-
-				if (state === 'failed') {
-					return (
-						<Box key={step.title} borderStyle="round" borderColor="red" paddingX={1} flexDirection="column">
-							<Text bold color="red">✖ {step.title}</Text>
-							{error ? <Text color="red">{error}</Text> : undefined}
-						</Box>
-					);
-				}
-
-				// Done and pending steps collapse to a single line.
-				return (
-					<Box key={step.title} gap={1}>
-						{state === 'done' && <Text color="green">✔</Text>}
-						{state === 'pending' && <Text dimColor>◌</Text>}
-						<Text dimColor={state === 'pending'} strikethrough={failedBefore}>
-							{step.title}
-						</Text>
-						{state === 'done' && detail ? <Text dimColor>({detail})</Text> : undefined}
-					</Box>
-				);
-			})}
+				}}
+			</Static>
+			{error
+				? undefined
+				: shown.map(({step, index}) =>
+						states[index] === 'running' ? (
+							<Box key={step.title} borderStyle="round" borderColor="cyan" paddingX={1} gap={1}>
+								<Spinner />
+								<Text bold>{step.title}</Text>
+								<Text dimColor>
+									{index + 1}/{steps.length}
+								</Text>
+							</Box>
+						) : (
+							<Box key={step.title} gap={1}>
+								<Text dimColor>◌</Text>
+								<Text dimColor>{step.title}</Text>
+							</Box>
+						),
+					)}
+			{!error && later > 0 ? <Text dimColor>… {later} more</Text> : undefined}
 		</Box>
 	);
 }
@@ -118,10 +129,27 @@ export function Success({children}: {children: React.ReactNode}) {
 	);
 }
 
+// Scripts and agents rely on the exit status.
+function useFailedExit() {
+	useEffect(() => {
+		process.exitCode = 1;
+	}, []);
+}
+
 export function Failure({children}: {children: React.ReactNode}) {
+	useFailedExit();
 	return (
 		<Box marginTop={1}>
 			<StatusMessage variant="error">{children}</StatusMessage>
+		</Box>
+	);
+}
+
+export function Cancelled({children}: {children: React.ReactNode}) {
+	useFailedExit();
+	return (
+		<Box marginTop={1}>
+			<Text color="yellow">⊘ {children}</Text>
 		</Box>
 	);
 }

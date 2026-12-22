@@ -13,6 +13,31 @@ type State = {
 	notRepo?: boolean;
 };
 
+// Next commands that make sense from where the user is standing.
+function nextSteps(config: Gf2Config, current: string, releases: string[], hotfixes: string[]): Array<[string, string]> {
+	if (current.startsWith(config.prefixes.feature)) {
+		return [['gfn commit', 'commit staged changes'], ['gfn feature finish', 'merge this feature']];
+	}
+
+	if (current.startsWith(config.prefixes.release)) {
+		return [['gfn commit', 'polish the release'], ['gfn release finish', 'merge and tag']];
+	}
+
+	if (current.startsWith(config.prefixes.hotfix)) {
+		return [['gfn commit', 'commit the fix'], ['gfn hotfix finish', 'merge and tag']];
+	}
+
+	if (releases.length > 0) {
+		return [['gfn release finish', `ship ${releases[0]}`]];
+	}
+
+	if (hotfixes.length > 0) {
+		return [['gfn hotfix finish', `ship ${hotfixes[0]}`]];
+	}
+
+	return [['gfn feature start', 'begin new work'], ['gfn release start', 'cut a release'], ['gfn hotfix start', 'patch production']];
+}
+
 function BranchGroup({title, color, branches}: {title: string; color: string; branches: string[]}) {
 	return (
 		<Box gap={1}>
@@ -97,6 +122,16 @@ export default function Dashboard() {
 				) : (
 					<Text dimColor>none — run gfn install agent</Text>
 				)}
+			</Box>
+			<Box flexDirection="column" marginTop={1}>
+				<Text dimColor>next:</Text>
+				{nextSteps(config, state.current ?? '', releases, hotfixes).map(([command, why]) => (
+					<Text key={command}>
+						{'  '}
+						<Text color="cyan">{command.padEnd(20)}</Text>
+						<Text dimColor>{why}</Text>
+					</Text>
+				))}
 			</Box>
 		</Box>
 	);

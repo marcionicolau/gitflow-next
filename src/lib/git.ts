@@ -5,7 +5,9 @@ export type GitResult = {
 };
 
 export async function git(args: string[], cwd?: string): Promise<string> {
-	const result = await execa('git', args, {cwd});
+	// cleanup: false — execa's exit hook, on removal, also strips ink's, and ink
+	// then never writes its final frame when output is not a terminal.
+	const result = await execa('git', args, {cwd, cleanup: false});
 	return String(result.stdout as string).trim();
 }
 

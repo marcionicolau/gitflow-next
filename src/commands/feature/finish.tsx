@@ -1,9 +1,13 @@
 import React, {useEffect, useState} from 'react';
 import {Box, Text} from 'ink';
 import {ConfirmInput, Select, Spinner} from '@inkjs/ui';
+import zod from 'zod';
+import {argument} from 'pastel';
 import {type Gf2Config, integrationBranch, requireConfig} from '../../lib/config.js';
 import {currentBranch, git, isWorkingTreeClean, listBranches} from '../../lib/git.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
+import {EscCancel} from '../../lib/tui/cancel.js';
+import {Interactive} from '../../lib/tui/interactive.js';
 
 type Phase =
 	| {name: 'load'}
@@ -13,9 +17,28 @@ type Phase =
 	| {name: 'done'; branch: string; base: string}
 	| {name: 'error'; message: string};
 
-export default function FeatureFinish() {
+export const args = zod.tuple([
+	zod
+		.string()
+		.optional()
+		.describe(argument({name: 'name', description: 'Feature to finish (default: the current branch)'})),
+]);
+
+export const options = zod.object({
+	yes: zod.boolean().default(false).describe('Merge without asking for confirmation'),
+});
+
+type Props = {
+	args: zod.infer<typeof args>;
+	options: zod.infer<typeof options>;
+};
+
+export default function FeatureFinish({args: [nameArg], options: opts}: Props) {
 	const [phase, setPhase] = useState<Phase>({name: 'load'});
 	const [keepBranch, setKeepBranch] = useState(false);
+	// --yes skips straight to the merge.
+	const chosen = (config: Gf2Config, branch: string): Phase =>
+		opts.yes ? {name: 'run', config, branch} : {name: 'confirm', config, branch};
 
 	useEffect(() => {
 		(async () => {
@@ -32,21 +55,29 @@ export default function FeatureFinish() {
 				return;
 			}
 
-			const current = await currentBranch();
-			if (current.startsWith(config.prefixes.feature)) {
-				setPhase({name: 'confirm', config, branch: current});
-				return;
+			const {prefixes} = config;
+			const features = (await listBranches()).filter(b => b.startsWith(prefixes.feature));
+			let branch: string | undefined;
+			if (nameArg) {
+				branch = features.find(b => b === nameArg || b === `${prefixes.feature}${nameArg}`);
+				if (!branch) {
+					setPhase({name: 'error', message: `No feature branch named "${nameArg}".`});
+					return;
+				}
+			} else {
+				const current = await currentBranch();
+				branch = current.startsWith(prefixes.feature) ? current : undefined;
 			}
 
-			const features = (await listBranches()).filter(b => b.startsWith(config.prefixes.feature));
-			if (features.length === 0) {
+			if (branch) {
+				setPhase(chosen(config, branch));
+			} else if (features.length === 0) {
 				setPhase({name: 'error', message: 'No feature branches exist.'});
-				return;
+			} else {
+				setPhase({name: 'pick', config, branches: features});
 			}
-
-			setPhase({name: 'pick', config, branches: features});
 		})();
-	}, []);
+	}, [nameArg, opts.yes]);
 
 	if (phase.name === 'load') {
 		return <Spinner label="Checking repository…" />;
@@ -58,32 +89,38 @@ export default function FeatureFinish() {
 
 	if (phase.name === 'pick') {
 		return (
-			<Box flexDirection="column">
-				<Text bold>Which feature branch do you want to finish?</Text>
-				<Select
-					options={phase.branches.map(b => ({label: b, value: b}))}
-					onChange={branch => setPhase({name: 'confirm', config: phase.config, branch})}
-				/>
-			</Box>
+			<Interactive hint="Pass the feature name and --yes.">
+				<Box flexDirection="column">
+					<Text bold>Which feature branch do you want to finish?</Text>
+					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
+					<Select
+						options={phase.branches.map(b => ({label: b, value: b}))}
+						onChange={branch => setPhase(chosen(phase.config, branch))}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 
 	if (phase.name === 'confirm') {
 		const base = integrationBranch(phase.config);
 		return (
-			<Box flexDirection="column">
-				<Text>
-					Merge <Text color="cyan" bold>{phase.branch}</Text> into <Text color="green" bold>{base}</Text> with --no-ff and delete the feature branch?
-				</Text>
-				<Box gap={1}>
-					<ConfirmInput
-						defaultChoice="confirm"
-						onConfirm={() => setPhase({name: 'run', config: phase.config, branch: phase.branch})}
-						onCancel={() => setPhase({name: 'error', message: 'Aborted.'})}
-					/>
+			<Interactive hint="Pass --yes to merge without asking.">
+				<Box flexDirection="column">
+					<Text>
+						Merge <Text color="cyan" bold>{phase.branch}</Text> into <Text color="green" bold>{base}</Text> with --no-ff and delete the feature branch?
+					</Text>
+					<Box gap={1}>
+						<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
+						<ConfirmInput
+							defaultChoice="confirm"
+							onConfirm={() => setPhase({name: 'run', config: phase.config, branch: phase.branch})}
+							onCancel={() => setPhase({name: 'error', message: 'Aborted.'})}
+						/>
+					</Box>
+					<Hint>If the merge conflicts, resolve manually, commit, and re-run gfn feature finish.</Hint>
 				</Box>
-				<Hint>If the merge conflicts, resolve manually, commit, and re-run gfn feature finish.</Hint>
-			</Box>
+			</Interactive>
 		);
 	}
 

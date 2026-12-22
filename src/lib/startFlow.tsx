@@ -7,6 +7,8 @@ import {type BumpType, nextVersion, writeVersion} from './version.js';
 import {analyzeCommits, commitsSinceLastTag, type CommitAnalysis} from './conventional.js';
 import {updateChangelog} from './changelog.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from './ui.js';
+import {EscCancel} from './tui/cancel.js';
+import {Interactive} from './tui/interactive.js';
 
 export type FlowKind = 'release' | 'hotfix';
 
@@ -85,21 +87,24 @@ export function StartFlow({kind, bump, changelog = true}: {kind: FlowKind; bump?
 			}));
 
 		return (
-			<Box flexDirection="column">
-				<Text bold>
-					Current version: {config.version} — select the semver bump for this {kind}
-				</Text>
-				{kind === 'hotfix' ? undefined : (
-					<Hint>major = breaking · minor = features · patch = fixes</Hint>
-				)}
-				{kind === 'release' && analysis ? (
-					<Hint>
-						Since last tag: {analysis.counts.feat} feat · {analysis.counts.fix} fix/perf · {analysis.counts.breaking} breaking · {analysis.counts.other} other
-						{analysis.total > 0 && analysis.convTotal / Math.max(analysis.total, 1) < 0.5 ? ' — many non-conventional commits, verify manually' : ''}
-					</Hint>
-				) : undefined}
-				<Select options={options} onChange={version => setPhase({name: 'run', config, version})} />
-			</Box>
+			<Interactive hint={`Pass --bump ${kind === 'hotfix' ? 'patch' : 'major, minor or patch'}.`}>
+				<Box flexDirection="column">
+					<Text bold>
+						Current version: {config.version} — select the semver bump for this {kind}
+					</Text>
+					{kind === 'hotfix' ? undefined : (
+						<Hint>major = breaking · minor = features · patch = fixes</Hint>
+					)}
+					{kind === 'release' && analysis ? (
+						<Hint>
+							Since last tag: {analysis.counts.feat} feat · {analysis.counts.fix} fix/perf · {analysis.counts.breaking} breaking · {analysis.counts.other} other
+							{analysis.total > 0 && analysis.convTotal / Math.max(analysis.total, 1) < 0.5 ? ' — many non-conventional commits, verify manually' : ''}
+						</Hint>
+					) : undefined}
+					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
+					<Select options={options} onChange={version => setPhase({name: 'run', config, version})} />
+				</Box>
+			</Interactive>
 		);
 	}
 
