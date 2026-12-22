@@ -8,6 +8,7 @@ import {isInsideRepo, repoRoot} from '../../lib/git.js';
 import {speckitConfigRelPath, writeSpeckitConfig} from '../../lib/speckit.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
 import {EscCancel} from '../../lib/tui/cancel.js';
+import {Interactive} from '../../lib/tui/interactive.js';
 
 type Phase =
 	| {name: 'check'}
@@ -48,23 +49,25 @@ export default function InstallSpeckit() {
 
 	if (phase.name === 'confirm') {
 		return (
-			<Box flexDirection="column">
-				<Text bold>Enable spec-kit (github/spec-kit) interop:</Text>
-				<Text>  · write/patch .specify/extensions/git/git-config.yml</Text>
-				<Text>  · branch_prefix → feature — spec-kit branches land in gfn's feature/* namespace</Text>
-				<Text>  · commit_style → conventional — spec-kit auto-commits follow conventional commits</Text>
-				{phase.speckitPresent ? undefined : (
-					<Text color="yellow">  note: .specify/ not found — config is pre-seeded; bootstrap instructions follow</Text>
-				)}
-				<Box marginTop={1}>
-					<EscCancel onCancel={() => setPhase({name: 'skip'})} />
-					<ConfirmInput
-						defaultChoice="confirm"
-						onConfirm={() => setPhase({name: 'run', root: phase.root})}
-						onCancel={() => setPhase({name: 'skip'})}
-					/>
+			<Interactive hint="Run it in a terminal.">
+				<Box flexDirection="column">
+					<Text bold>Enable spec-kit (github/spec-kit) interop:</Text>
+					<Text>  · write/patch .specify/extensions/git/git-config.yml</Text>
+					<Text>  · branch_prefix → feature — spec-kit branches land in gfn's feature/* namespace</Text>
+					<Text>  · commit_style → conventional — spec-kit auto-commits follow conventional commits</Text>
+					{phase.speckitPresent ? undefined : (
+						<Text color="yellow">  note: .specify/ not found — config is pre-seeded; bootstrap instructions follow</Text>
+					)}
+					<Box marginTop={1}>
+						<EscCancel onCancel={() => setPhase({name: 'skip'})} />
+						<ConfirmInput
+							defaultChoice="confirm"
+							onConfirm={() => setPhase({name: 'run', root: phase.root})}
+							onCancel={() => setPhase({name: 'skip'})}
+						/>
+					</Box>
 				</Box>
-			</Box>
+			</Interactive>
 		);
 	}
 
@@ -89,7 +92,7 @@ export default function InstallSpeckit() {
 					(async () => {
 						let specifyCli = false;
 						try {
-							await execa('specify', ['--version']);
+							await execa('specify', ['--version'], {cleanup: false});
 							specifyCli = true;
 						} catch {
 							// Not installed.
