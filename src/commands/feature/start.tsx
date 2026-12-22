@@ -10,6 +10,7 @@ import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
 import {EditorInput} from '../../lib/tui/editorInput.js';
 import {Chrome, KeyHints} from '../../lib/tui/chrome.js';
 import {EscCancel} from '../../lib/tui/cancel.js';
+import {Interactive} from '../../lib/tui/interactive.js';
 
 export const args = zod.tuple([
 	zod
@@ -94,48 +95,52 @@ export default function FeatureStart({args: [nameArg], options: opts}: Props) {
 
 	if (phase.name === 'name') {
 		return (
-			<Box flexDirection="column">
-				<Chrome />
-				<Text bold>Feature name</Text>
-				<EditorInput onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} historyKind="feature-name" placeholder="e.g. user-auth" onSubmit={value => {
-					const feature = kebabCase(value);
-					if (!feature) {
-						setPhase({name: 'error', message: 'Feature name must contain at least one letter or digit.'});
-						return;
-					}
+			<Interactive hint="Pass the feature name.">
+				<Box flexDirection="column">
+					<Chrome />
+					<Text bold>Feature name</Text>
+					<EditorInput onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} historyKind="feature-name" placeholder="e.g. user-auth" onSubmit={value => {
+						const feature = kebabCase(value);
+						if (!feature) {
+							setPhase({name: 'error', message: 'Feature name must contain at least one letter or digit.'});
+							return;
+						}
 
-					if (!opts.spec) {
-						setPhase({name: 'run', config: phase.config, feature, withSpec: false});
-					} else {
-						setPhase({name: 'spec', config: phase.config, feature});
-					}
-				}} />
-				<KeyHints>↑/↓ history · enter submit · esc cancel</KeyHints>
-			</Box>
+						if (!opts.spec) {
+							setPhase({name: 'run', config: phase.config, feature, withSpec: false});
+						} else {
+							setPhase({name: 'spec', config: phase.config, feature});
+						}
+					}} />
+					<KeyHints>↑/↓ history · enter submit · esc cancel</KeyHints>
+				</Box>
+			</Interactive>
 		);
 	}
 
 	if (phase.name === 'spec') {
 		return (
-			<Box flexDirection="column">
-				<Chrome />
-				<Box gap={1}>
-					<Text>Create a spec scaffold in specs/ for</Text>
-					<Text bold color="cyan">{phase.feature}</Text>
-					<Text>?</Text>
-					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
-					<ConfirmInput
-						defaultChoice="confirm"
-						onConfirm={() => {
-						allocSpecId(phase.feature).then(({id}) =>
-							setPhase({name: 'run', config: phase.config, feature: phase.feature, withSpec: true, specId: id}),
-						);
-					}}
-						onCancel={() => setPhase({name: 'run', config: phase.config, feature: phase.feature, withSpec: false})}
-					/>
+			<Interactive hint="Pass the feature name.">
+				<Box flexDirection="column">
+					<Chrome />
+					<Box gap={1}>
+						<Text>Create a spec scaffold in specs/ for</Text>
+						<Text bold color="cyan">{phase.feature}</Text>
+						<Text>?</Text>
+						<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
+						<ConfirmInput
+							defaultChoice="confirm"
+							onConfirm={() => {
+							allocSpecId(phase.feature).then(({id}) =>
+								setPhase({name: 'run', config: phase.config, feature: phase.feature, withSpec: true, specId: id}),
+							);
+						}}
+							onCancel={() => setPhase({name: 'run', config: phase.config, feature: phase.feature, withSpec: false})}
+						/>
+					</Box>
+					<Hint>Spec-driven development: spec.md → plan.md → tasks.md guide the implementing agent.</Hint>
 				</Box>
-				<Hint>Spec-driven development: spec.md → plan.md → tasks.md guide the implementing agent.</Hint>
-			</Box>
+			</Interactive>
 		);
 	}
 
