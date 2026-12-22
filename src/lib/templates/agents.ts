@@ -39,7 +39,7 @@ ${devLine}
 1. NEVER commit directly to \`${config.branches.main}\`${config.mode === 'git-flow' ? ` or \`${config.branches.dev}\`` : ''}. Always start a feature with \`gfn feature start <name>\`.
 2. Every feature has a spec in \`specs/NNN-<name>/\` (spec.md, plan.md, tasks.md). Read it before writing code; update tasks.md checkboxes as tasks complete.
 3. Semantic versioning is mandatory. Breaking changes → major, features → minor, fixes → patch. Releases are cut with \`gfn release start\` and finished with \`gfn release finish\` (merges to main, tags \`vX.Y.Z\`, backmerges).
-4. Hotfixes branch from the mainline only: \`gfn hotfix start\`.
+4. Hotfixes branch from the mainline only: \`gfn hotfix start\`. Only \`fix\`/\`perf\` commits belong on hotfix branches — \`gfn hotfix finish\` warns and flips its default to No if it finds \`feat\` or breaking commits.
 5. Keep commits small and scoped to a single task in tasks.md.
 
 ### Conventional commits (mandatory)
