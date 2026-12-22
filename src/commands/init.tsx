@@ -56,7 +56,7 @@ export default function Init({options: opts}: Props) {
 			}
 
 			if (await loadConfig()) {
-				setPhase({name: 'error', message: 'gflow is already initialized here (.gflowrc.json exists).'});
+				setPhase({name: 'error', message: 'gfn is already initialized here (.gfnrc.json exists).'});
 				return;
 			}
 
@@ -171,7 +171,7 @@ export default function Init({options: opts}: Props) {
 		const {config} = phase;
 		return (
 			<Box flexDirection="column">
-				<Text bold>Initialize gflow with:</Text>
+				<Text bold>Initialize gfn with:</Text>
 				<Text>  mode:     {config.mode}</Text>
 				<Text>  trunk:    {config.branches.trunk}</Text>
 				{config.mode === 'git-flow' ? <Text>  dev:      {config.branches.dev}</Text> : undefined}
@@ -192,7 +192,7 @@ export default function Init({options: opts}: Props) {
 		const {config} = phase;
 		const steps: Step[] = [
 			{
-				title: 'Write .gflowrc.json',
+				title: 'Write .gfnrc.json',
 				run: async () => {
 					await saveConfig(config);
 				},
@@ -238,18 +238,18 @@ export default function Init({options: opts}: Props) {
 				},
 			},
 			{
-				title: 'Commit gflow scaffolding on trunk',
+				title: 'Commit gfn scaffolding on trunk',
 				run: async () => {
-					await git(['add', '.gflowrc.json', 'specs']);
+					await git(['add', '.gfnrc.json', 'specs']);
 					const staged = await git(['diff', '--cached', '--name-only']);
 					if (!staged) {
 						return 'nothing to commit';
 					}
 
 					if (await hasCommits()) {
-						await git(['commit', '-m', 'chore: initialize gflow workflow']);
+						await git(['commit', '-m', 'chore: initialize gfn workflow']);
 					} else {
-						await git(['commit', '-m', 'chore: initialize repository with gflow workflow']);
+						await git(['commit', '-m', 'chore: initialize repository with gfn workflow']);
 					}
 
 					return 'committed';
@@ -269,7 +269,7 @@ export default function Init({options: opts}: Props) {
 								}
 
 								await git(['branch', config.branches.dev, config.branches.trunk]);
-								return 'created from trunk (includes gflow config)';
+								return 'created from trunk (includes gfn config)';
 							},
 						} satisfies Step,
 					]
@@ -285,8 +285,8 @@ export default function Init({options: opts}: Props) {
 
 	return (
 		<Box flexDirection="column">
-			<Success>gflow initialized. Next: gflow install agent — or jump straight in with gflow feature start.</Success>
-			<Hint>Tip: commit .gflowrc.json and specs/ so the whole team (human or agent) shares the workflow.</Hint>
+			<Success>gfn initialized. Next: gfn install agent — or jump straight in with gfn feature start.</Success>
+			<Hint>Tip: commit .gfnrc.json and specs/ so the whole team (human or agent) shares the workflow.</Hint>
 		</Box>
 	);
 }

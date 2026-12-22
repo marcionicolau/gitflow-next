@@ -23,7 +23,7 @@ export const configSchema = z.object({
 
 export type Gf2Config = z.infer<typeof configSchema>;
 
-export const configFileName = '.gflowrc.json';
+export const configFileName = '.gfnrc.json';
 
 export async function configPath(): Promise<string> {
 	const root = await repoRoot();
@@ -49,7 +49,7 @@ export async function loadConfig(): Promise<Gf2Config | undefined> {
 export async function requireConfig(): Promise<Gf2Config> {
 	const config = await loadConfig();
 	if (!config) {
-		throw new Error(`No ${configFileName} found — run \`gflow init\` first.`);
+		throw new Error(`No ${configFileName} found — run \`gfn init\` first.`);
 	}
 
 	return config;

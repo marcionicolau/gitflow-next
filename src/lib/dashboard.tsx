@@ -55,10 +55,10 @@ export default function Dashboard() {
 		return (
 			<Box flexDirection="column">
 				<Text>
-					gflow is not initialized in this repository (on <Text color="cyan">{state.current}</Text>).
+					gfn is not initialized in this repository (on <Text color="cyan">{state.current}</Text>).
 				</Text>
 				<Text>
-					Run <Text color="green" bold>gflow init</Text> to set up the workflow.
+					Run <Text color="green" bold>gfn init</Text> to set up the workflow.
 				</Text>
 			</Box>
 		);
@@ -72,7 +72,7 @@ export default function Dashboard() {
 	return (
 		<Box flexDirection="column" paddingX={1}>
 			<Box gap={1}>
-				<Text bold>gflow</Text>
+				<Text bold>gfn</Text>
 				<Badge color="blue">{config.mode}</Badge>
 				<Badge color="magenta">v{config.version}</Badge>
 				{latestTag ? <Badge color="green">latest tag {latestTag}</Badge> : <Badge color="gray">no tags yet</Badge>}
@@ -95,7 +95,7 @@ export default function Dashboard() {
 				{config.agents.length > 0 ? (
 					config.agents.map(agent => <Badge key={agent} color="cyan">{agent}</Badge>)
 				) : (
-					<Text dimColor>none — run gflow install agent</Text>
+					<Text dimColor>none — run gfn install agent</Text>
 				)}
 			</Box>
 		</Box>

@@ -1,9 +1,12 @@
 {
-  "name": "gflow",
+  "name": "gitflow-next",
   "version": "0.1.0",
-  "description": "gflow: branch/trunk workflow CLI for AI-agentic, spec-driven development",
+  "description": "gitflow-next: branch/trunk workflow CLI for AI-agentic, spec-driven development",
   "type": "module",
-  "bin": "build/cli.js",
+  "bin": {
+    "gitflow-next": "build/cli.js",
+    "gfn": "build/cli.js"
+  },
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -28,5 +31,18 @@
     "@types/semver": "^7.8.0",
     "typescript": "^7.1.2"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.29.0",
+  "files": [
+    "build"
+  ],
+  "keywords": [
+    "git-flow",
+    "trunk-based-development",
+    "conventional-commits",
+    "semver",
+    "spec-driven",
+    "agentic",
+    "cli",
+    "ink"
+  ]
 }

@@ -11,8 +11,8 @@ import {
 	type AgentFile,
 	claudeFiles,
 	devinFiles,
-	gflowSectionEnd,
-	gflowSectionStart,
+	gfnSectionEnd,
+	gfnSectionStart,
 } from '../../lib/templates/agents.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
 
@@ -47,12 +47,12 @@ type Phase =
 	| {name: 'error'; message: string};
 
 function mergeManagedFile(existing: string | undefined, section: string, header: string): string {
-	const managed = `${gflowSectionStart}\n${section.trim()}\n${gflowSectionEnd}`;
+	const managed = `${gfnSectionStart}\n${section.trim()}\n${gfnSectionEnd}`;
 	if (!existing) {
 		return `${header}\n\n${managed}\n`;
 	}
 
-	const pattern = new RegExp(`${escapeRegex(gflowSectionStart)}[\\s\\S]*?${escapeRegex(gflowSectionEnd)}`);
+	const pattern = new RegExp(`${escapeRegex(gfnSectionStart)}[\\s\\S]*?${escapeRegex(gfnSectionEnd)}`);
 	if (pattern.test(existing)) {
 		return existing.replace(pattern, managed);
 	}
@@ -112,7 +112,7 @@ export default function InstallAgent({args: [agentArg], options: opts}: Props) {
 	}, [agentArg, opts.all]);
 
 	if (phase.name === 'load') {
-		return <Spinner label="Loading gflow config…" />;
+		return <Spinner label="Loading gfn config…" />;
 	}
 
 	if (phase.name === 'error') {
@@ -126,11 +126,11 @@ export default function InstallAgent({args: [agentArg], options: opts}: Props) {
 				<MultiSelect
 					options={[
 						{
-							label: 'claude — CLAUDE.md workflow rules + /gflow-feature, /gflow-release, /gflow-spec slash commands',
+							label: 'claude — CLAUDE.md workflow rules + /gfn-feature, /gfn-release, /gfn-spec slash commands',
 							value: 'claude' as const,
 						},
 						{
-							label: 'devin — AGENTS.md workflow rules + .devin/skills/gflow-workflow skill',
+							label: 'devin — AGENTS.md workflow rules + .devin/skills/gfn-workflow skill',
 							value: 'devin' as const,
 						},
 					]}
@@ -160,7 +160,7 @@ export default function InstallAgent({args: [agentArg], options: opts}: Props) {
 		}));
 
 		steps.push({
-			title: 'Update .gflowrc.json',
+			title: 'Update .gfnrc.json',
 			run: async () => {
 				const merged = [...new Set([...config.agents, ...agents])] as Gf2Config['agents'];
 				await saveConfig({...config, agents: merged});
@@ -180,9 +180,9 @@ export default function InstallAgent({args: [agentArg], options: opts}: Props) {
 			<Success>Installed integration for: {phase.agents.join(', ')}</Success>
 			<Hint>
 				{phase.agents.includes('claude')
-					? 'Claude Code: try /gflow-feature or /gflow-spec. '
+					? 'Claude Code: try /gfn-feature or /gfn-spec. '
 					: ''}
-				{phase.agents.includes('devin') ? 'Devin: the gflow-workflow skill is active via AGENTS.md.' : ''}
+				{phase.agents.includes('devin') ? 'Devin: the gfn-workflow skill is active via AGENTS.md.' : ''}
 			</Hint>
 			<Hint>Commit the generated files so every agent session picks them up.</Hint>
 		</Box>

@@ -78,8 +78,8 @@ specs/
     tasks.md   — ordered, verifiable task list
 \`\`\`
 
-Create a new spec with \`gflow spec new <name>\`, or automatically when running
-\`gflow feature start <name>\`.
+Create a new spec with \`gfn spec new <name>\`, or automatically when running
+\`gfn feature start <name>\`.
 
 Workflow: **spec → plan → tasks → implement on a feature branch → finish**.
 `;

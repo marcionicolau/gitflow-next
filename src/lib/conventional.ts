@@ -69,7 +69,7 @@ export function analyzeCommits(subjects: string[]): CommitAnalysis {
 	let conventional = 0;
 
 	for (const subject of subjects) {
-		// Merge commits created by gflow itself are workflow noise.
+		// Merge commits created by gfn itself are workflow noise.
 		if (subject.startsWith("Merge branch '")) {
 			continue;
 		}
