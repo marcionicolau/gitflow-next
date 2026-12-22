@@ -7,7 +7,8 @@ import {commitTypes, commitTypeNames, formatCommitHeader, isConventionalCommit, 
 import {EditorInput} from '../lib/tui/editorInput.js';
 import {Chrome, KeyHints} from '../lib/tui/chrome.js';
 import {git, isInsideRepo} from '../lib/git.js';
-import {Failure, Hint, Success} from '../lib/ui.js';
+import {Cancelled, Failure, Hint, Success} from '../lib/ui.js';
+import {EscCancel} from '../lib/tui/cancel.js';
 
 export const args = zod.tuple([
 	zod
@@ -50,6 +51,7 @@ type Phase =
 	| {name: 'breaking'; draft: Draft}
 	| {name: 'run'; header: string}
 	| {name: 'done'; header: string}
+	| {name: 'cancelled'}
 	| {name: 'error'; message: string};
 
 function nextAfterType(draft: Draft): Phase {
@@ -64,6 +66,9 @@ function nextAfterType(draft: Draft): Phase {
 export default function Commit({args: [messageArg], options: opts}: Props) {
 	const [phase, setPhase] = useState<Phase>({name: 'check'});
 	const [scopes, setScopes] = useState<string[]>([]);
+	const [files, setFiles] = useState<string[]>([]);
+	const [typed, setTyped] = useState('');
+	const cancel = () => setPhase({name: 'cancelled'});
 
 	useEffect(() => {
 		(async () => {
@@ -77,6 +82,8 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 				setPhase({name: 'error', message: 'Nothing staged — git add your changes first.'});
 				return;
 			}
+
+			setFiles(staged.split('\n'));
 
 			const draft: Draft = {
 				type: opts.type,
@@ -120,28 +127,29 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 		return <Failure>{phase.message}</Failure>;
 	}
 
+	if (phase.name === 'cancelled') {
+		return <Cancelled>Commit cancelled — staged changes are untouched.</Cancelled>;
+	}
+
 	if (phase.name === 'type') {
 		return (
 			<Box flexDirection="column">
 				<Chrome />
+				<Staged files={files} />
 				<Text bold>Commit type</Text>
-				<Hint>{commitTypes.map(t => `${t.type}: ${t.description}`).join(' — ')}</Hint>
 				<EditorInput
 					key="type"
-					placeholder="feat"
+					placeholder="type to filter"
 					suggestions={input => commitTypeNames.filter(t => t.startsWith(input.toLowerCase()))}
-					onSubmit={value => {
-						const type = value.trim().toLowerCase();
-						if (!commitTypeNames.includes(type)) {
-							setPhase({name: 'error', message: `Unknown type "${value}" — pick one of: ${commitTypeNames.join(', ')}`});
-							return;
-						}
-
-						const draft = {...phase.draft, type};
-						setPhase(nextAfterType(draft));
-					}}
+					describe={name => commitTypes.find(t => t.type === name)?.description}
+					maxVisible={commitTypes.length}
+					validate={value =>
+						commitTypeNames.includes(value.trim().toLowerCase()) ? undefined : `Unknown type "${value}" — pick one from the list.`
+					}
+					onCancel={cancel}
+					onSubmit={value => setPhase(nextAfterType({...phase.draft, type: value.trim().toLowerCase()}))}
 				/>
-				<KeyHints>type to filter · tab accept · enter submit · esc dismiss</KeyHints>
+				<KeyHints>↑/↓ select · tab complete · enter confirm · esc cancel</KeyHints>
 			</Box>
 		);
 	}
@@ -150,18 +158,22 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 		return (
 			<Box flexDirection="column">
 				<Chrome />
-				<Text>Scope (optional — enter to skip, tab accepts suggestion)</Text>
+				<Preview draft={{...phase.draft, scope: typed || undefined}} />
+				<Text>Scope <Text dimColor>(optional — enter to skip)</Text></Text>
 				<EditorInput
 					key="scope"
 					placeholder="e.g. auth"
 					suggestions={scopes}
 					historyKind="commit-scope"
+					onChange={setTyped}
+					onCancel={cancel}
 					onSubmit={value => {
+						setTyped('');
 						const draft = {...phase.draft, scope: value.trim() || undefined};
 						setPhase(draft.message ? {name: 'breaking', draft} : {name: 'message', draft});
 					}}
 				/>
-				<KeyHints>tab accept · ↑/↓ history & suggestions · enter submit · esc dismiss</KeyHints>
+				<KeyHints>tab complete · ↑/↓ history & suggestions · enter submit · esc close list/cancel</KeyHints>
 			</Box>
 		);
 	}
@@ -170,24 +182,23 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 		return (
 			<Box flexDirection="column">
 				<Chrome />
+				<Preview draft={{...phase.draft, message: typed || undefined}} />
 				<Text>
 					Message <Text dimColor>(imperative, lowercase, no period — e.g. "add login endpoint")</Text>
 				</Text>
 				<EditorInput
 					key="message"
 					historyKind="commit-message"
+					onChange={setTyped}
+					onCancel={cancel}
+					validate={value => (value.trim() ? undefined : 'Message cannot be empty.')}
 					onSubmit={value => {
-						const message = value.trim();
-						if (!message) {
-							setPhase({name: 'error', message: 'Message cannot be empty.'});
-							return;
-						}
-
-						const draft = {...phase.draft, message};
-						setPhase(phase.draft.type ? {name: 'breaking', draft} : {name: 'type', draft});
+						setTyped('');
+						const draft = {...phase.draft, message: value.trim()};
+						setPhase(draft.type ? {name: 'breaking', draft} : {name: 'type', draft});
 					}}
 				/>
-				<KeyHints>↑/↓ history · enter submit</KeyHints>
+				<KeyHints>↑/↓ history · ctrl+w delete word · enter submit · esc cancel</KeyHints>
 			</Box>
 		);
 	}
@@ -196,6 +207,8 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 		return (
 			<Box flexDirection="column">
 				<Chrome />
+				<Preview draft={phase.draft} />
+				<EscCancel onCancel={cancel} />
 				<Box gap={1}>
 					<Text>Breaking change?</Text>
 					<ConfirmInput
@@ -204,7 +217,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 						onCancel={() => finish(phase.draft)}
 					/>
 				</Box>
-				<Hint>Breaking changes bump the major version on the next release.</Hint>
+				<Hint>Breaking changes bump the major version on the next release. Esc cancels.</Hint>
 			</Box>
 		);
 	}
@@ -225,6 +238,32 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 	return (
 		<Box flexDirection="column">
 			<Success>Committed: {phase.header}</Success>
+		</Box>
+	);
+}
+
+function Staged({files}: {files: string[]}) {
+	const shown = files.slice(0, 5);
+	return (
+		<Box flexDirection="column" marginBottom={1}>
+			<Text dimColor>
+				{files.length} staged file{files.length === 1 ? '' : 's'}
+			</Text>
+			{shown.map(file => (
+				<Text key={file} color="green" wrap="truncate-middle">  {file}</Text>
+			))}
+			{files.length > shown.length ? <Text dimColor>  … {files.length - shown.length} more</Text> : undefined}
+		</Box>
+	);
+}
+
+function Preview({draft}: {draft: Draft}) {
+	return (
+		<Box marginBottom={1}>
+			<Text wrap="truncate-end">
+				<Text dimColor>preview </Text>
+				<Text color="magenta">{formatCommitHeader(draft.type ?? '<type>', draft.message ?? '…', draft.scope, draft.breaking)}</Text>
+			</Text>
 		</Box>
 	);
 }
