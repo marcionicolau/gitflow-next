@@ -82,7 +82,7 @@ export default function FeatureFinish() {
 						onCancel={() => setPhase({name: 'error', message: 'Aborted.'})}
 					/>
 				</Box>
-				<Hint>If the merge conflicts, resolve manually, commit, and re-run gf2 feature finish.</Hint>
+				<Hint>If the merge conflicts, resolve manually, commit, and re-run gflow feature finish.</Hint>
 			</Box>
 		);
 	}

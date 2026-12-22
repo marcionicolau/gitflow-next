@@ -129,7 +129,7 @@ export function StartFlow({kind, bump}: {kind: FlowKind; bump?: BumpType}) {
 				run: async () => {
 					const updated = await writeVersion(config, version);
 					await saveConfig({...config, version});
-					return updated.length > 0 ? `updated: ${updated.join(', ')}` : '.gf2rc.json only';
+					return updated.length > 0 ? `updated: ${updated.join(', ')}` : '.gflowrc.json only';
 				},
 			},
 			{
@@ -158,8 +158,8 @@ export function StartFlow({kind, bump}: {kind: FlowKind; bump?: BumpType}) {
 			</Success>
 			<Hint>
 				{kind === 'release'
-					? 'Polish release notes/changelog on this branch, then run: gf2 release finish'
-					: 'Apply the fix, commit, then run: gf2 hotfix finish'}
+					? 'Polish release notes/changelog on this branch, then run: gflow release finish'
+					: 'Apply the fix, commit, then run: gflow hotfix finish'}
 			</Hint>
 		</Box>
 	);

@@ -3,7 +3,7 @@ import Pastel from 'pastel';
 
 const app = new Pastel({
 	importMeta: import.meta,
-	name: 'gf2',
+	name: 'gflow',
 	description: 'git-flow-v2 — branch/trunk workflow for AI-agentic, spec-driven development',
 });
 

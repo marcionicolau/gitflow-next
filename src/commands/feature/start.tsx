@@ -166,7 +166,7 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 			<Success>
 				Feature branch {phase.branch} ready{phase.specDir ? ` — spec at ${phase.specDir}` : ''}.
 			</Success>
-			<Hint>Fill in spec.md, plan.md and tasks.md, then implement task by task. Finish with: gf2 feature finish</Hint>
+			<Hint>Fill in spec.md, plan.md and tasks.md, then implement task by task. Finish with: gflow feature finish</Hint>
 		</Box>
 	);
 }

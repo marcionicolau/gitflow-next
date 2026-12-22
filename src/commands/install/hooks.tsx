@@ -8,7 +8,7 @@ import {commitTypeNames} from '../../lib/conventional.js';
 import {Failure, Hint, Success} from '../../lib/ui.js';
 
 const hookScript = `#!/bin/sh
-# gf2 commit-msg hook — validates conventional commit format
+# gflow commit-msg hook — validates conventional commit format
 # Types per @commitlint/config-conventional: ${commitTypeNames.join(' ')}
 
 msg_file="$1"
@@ -22,14 +22,14 @@ esac
 pattern='^(feat|fix|perf|refactor|docs|style|test|build|ci|chore|revert)(\\([a-z0-9._/-]+\\))?(!)?: .+'
 
 if ! echo "$header" | grep -qE "$pattern"; then
-  echo "gf2: rejected non-conventional commit message:" >&2
+  echo "gflow: rejected non-conventional commit message:" >&2
   echo "  $header" >&2
   echo "" >&2
   echo "Expected: <type>(<scope>)[!]: <message>" >&2
   echo "Types:    ${commitTypeNames.join(' ')}" >&2
   echo "Example:  feat(auth): add login endpoint" >&2
   echo "" >&2
-  echo "Tip: run gf2 commit for a guided commit." >&2
+  echo "Tip: run gflow commit for a guided commit." >&2
   exit 1
 fi
 `;
@@ -116,7 +116,7 @@ export default function InstallHooks() {
 	return (
 		<Box flexDirection="column">
 			<Success>commit-msg hook installed at {phase.hookPath}</Success>
-			<Hint>Hooks are local to each clone — teammates and agents should run gf2 install hooks too.</Hint>
+			<Hint>Hooks are local to each clone — teammates and agents should run gflow install hooks too.</Hint>
 		</Box>
 	);
 }

@@ -1,7 +1,7 @@
 {
-  "name": "gf2",
+  "name": "gflow",
   "version": "0.1.0",
-  "description": "git-flow-v2: branch/trunk workflow CLI for AI-agentic, spec-driven development",
+  "description": "gflow: branch/trunk workflow CLI for AI-agentic, spec-driven development",
   "type": "module",
   "bin": "build/cli.js",
   "license": "MIT",
