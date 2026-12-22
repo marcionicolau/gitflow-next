@@ -12,8 +12,8 @@
 
 ### Functional
 
-- [ ] FR-1: `--spec` skips the confirmation prompt and scaffolds the spec; `--no-spec` skips it and does not scaffold.
-- [ ] FR-2: When neither flag is passed, the interactive confirmation is unchanged (default yes).
+- [ ] FR-1: `--no-spec` skips scaffolding and the confirmation prompt; scaffolding is the default otherwise.
+- [ ] FR-2: Scaffolding defaults to yes: `feature start <name>` no longer prompts at all (one less prompt in the common path); `--no-spec` opts out everywhere. The interactive confirmation remains only in the no-arg flow (name typed interactively) unless `--no-spec` was passed. (Amended: pastel/commander cannot represent tri-state booleans — `--no-x` negation requires default true.)
 - [ ] FR-3: `gfn feature start foo --spec` in a non-tty context completes end-to-end with no raw-mode crash and no prompt rendered.
 
 ### Non-functional

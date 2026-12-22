@@ -22,8 +22,13 @@ export const args = zod.tuple([
 		),
 ]);
 
+export const options = zod.object({
+	spec: zod.boolean().default(true).describe('Scaffold a spec (use --no-spec to skip)'),
+});
+
 type Props = {
 	args: zod.infer<typeof args>;
+	options: zod.infer<typeof options>;
 };
 
 type Phase =
@@ -34,7 +39,7 @@ type Phase =
 	| {name: 'done'; branch: string; specDir?: string}
 	| {name: 'error'; message: string};
 
-export default function FeatureStart({args: [nameArg]}: Props) {
+export default function FeatureStart({args: [nameArg], options: opts}: Props) {
 	const [phase, setPhase] = useState<Phase>({name: 'load'});
 
 	useEffect(() => {
@@ -65,12 +70,18 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 			}
 
 			if (nameArg) {
-				setPhase({name: 'spec', config, feature: kebabCase(nameArg)});
+				const feature = kebabCase(nameArg);
+				if (!opts.spec) {
+					setPhase({name: 'run', config, feature, withSpec: false});
+				} else {
+					const {id} = await allocSpecId(feature);
+					setPhase({name: 'run', config, feature, withSpec: true, specId: id});
+				}
 			} else {
 				setPhase({name: 'name', config});
 			}
 		})();
-	}, [nameArg]);
+	}, [nameArg, opts.spec]);
 
 	if (phase.name === 'load') {
 		return <Spinner label="Checking repository…" />;
@@ -92,7 +103,11 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 						return;
 					}
 
-					setPhase({name: 'spec', config: phase.config, feature});
+					if (!opts.spec) {
+						setPhase({name: 'run', config: phase.config, feature, withSpec: false});
+					} else {
+						setPhase({name: 'spec', config: phase.config, feature});
+					}
 				}} />
 				<KeyHints>↑/↓ history · enter submit</KeyHints>
 			</Box>
