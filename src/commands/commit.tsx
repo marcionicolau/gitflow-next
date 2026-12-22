@@ -5,6 +5,7 @@ import zod from 'zod';
 import {argument} from 'pastel';
 import {commitTypes, commitTypeNames, formatCommitHeader, isConventionalCommit, mineScopes, parseCommitHeader} from '../lib/conventional.js';
 import {EditorInput} from '../lib/tui/editorInput.js';
+import {Chrome, KeyHints} from '../lib/tui/chrome.js';
 import {git, isInsideRepo} from '../lib/git.js';
 import {Failure, Hint, Success} from '../lib/ui.js';
 
@@ -122,6 +123,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 	if (phase.name === 'type') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Text bold>Commit type</Text>
 				<Hint>{commitTypes.map(t => `${t.type}: ${t.description}`).join(' — ')}</Hint>
 				<EditorInput
@@ -139,6 +141,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 						setPhase(nextAfterType(draft));
 					}}
 				/>
+				<KeyHints>type to filter · tab accept · enter submit · esc dismiss</KeyHints>
 			</Box>
 		);
 	}
@@ -146,6 +149,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 	if (phase.name === 'scope') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Text>Scope (optional — enter to skip, tab accepts suggestion)</Text>
 				<EditorInput
 					key="scope"
@@ -157,6 +161,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 						setPhase(draft.message ? {name: 'breaking', draft} : {name: 'message', draft});
 					}}
 				/>
+				<KeyHints>tab accept · ↑/↓ history & suggestions · enter submit · esc dismiss</KeyHints>
 			</Box>
 		);
 	}
@@ -164,6 +169,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 	if (phase.name === 'message') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Text>
 					Message <Text dimColor>(imperative, lowercase, no period — e.g. "add login endpoint")</Text>
 				</Text>
@@ -181,6 +187,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 						setPhase(phase.draft.type ? {name: 'breaking', draft} : {name: 'type', draft});
 					}}
 				/>
+				<KeyHints>↑/↓ history · enter submit</KeyHints>
 			</Box>
 		);
 	}
@@ -188,6 +195,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 	if (phase.name === 'breaking') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Box gap={1}>
 					<Text>Breaking change?</Text>
 					<ConfirmInput
