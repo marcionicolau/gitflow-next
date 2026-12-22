@@ -103,6 +103,52 @@ gfn install agent claude   # or: gfn install agent devin | --all
 Re-running `install agent` updates the managed section in place — your own content in
 `CLAUDE.md`/`AGENTS.md` outside the `<!-- gfn:start -->`…`<!-- gfn:end -->` markers is preserved.
 
+### Switching agents
+
+`gfn agent switch` replaces one agent integration with another in a single step:
+it removes the previous agent's generated files, writes the new agent's setup,
+updates the spec-kit interop config when `.specify/` is present, and records the
+change in `.gfnrc.json`.
+
+```sh
+gfn agent switch claude    # devin → claude (omit the argument for an interactive picker)
+```
+
+You confirm exactly what happens before anything is deleted:
+
+```
+Switch agent integration to claude:
+  · write/update claude files (managed docs merged, user content preserved)
+  · remove devin integration files:
+    - AGENTS.md
+    - .devin/skills/gfn-workflow/SKILL.md
+  · update spec-kit interop (.specify present)
+
+Y/n
+```
+
+```
+✔ Agent integration switched to claude.
+
+Commit the changes so every agent session picks them up.
+```
+
+Notes on behavior:
+
+- **User content survives the switch** — only the managed `<!-- gfn -->` section and
+  gfn-generated files are removed; your own notes in `AGENTS.md`/`CLAUDE.md` are kept.
+  Empty integration directories (`.devin/`, `.claude/`) are cleaned up.
+- **Switching to the already-enabled agent refreshes its setup** — useful as a repair
+  or update path after upgrading gfn:
+
+```sh
+gfn agent switch devin     # devin already active → rewrites/updates devin files, removes nothing
+```
+
+- **spec-kit linking is part of the switch** — if `.specify/` exists, the generated docs
+  include the spec-kit interop playbook and `.specify/extensions/git/git-config.yml` is
+  written/patched (`branch_prefix: feature`, `commit_style: conventional`).
+
 Every command is agent-scriptable: pass arguments/options and no prompts appear, e.g.
 
 ```sh
