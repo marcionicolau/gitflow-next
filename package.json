@@ -44,5 +44,11 @@
     "agentic",
     "cli",
     "ink"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marcionicolau/gitflow-next.git"
+  },
+  "homepage": "https://github.com/marcionicolau/gitflow-next#readme",
+  "bugs": "https://github.com/marcionicolau/gitflow-next/issues"
 }
