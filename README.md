@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/github/license/marcionicolau/gitflow-next)](LICENSE)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
 [![node >=20](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](https://nodejs.org)
-[![package](https://img.shields.io/badge/packages-ghcr.io%20%7C%20npm-blue)](https://github.com/marcionicolau/gitflow-next/packages)
+[![package](https://img.shields.io/badge/npm-github%20packages-blue)](https://github.com/marcionicolau/gitflow-next/packages)
 
 A TypeScript/[Ink](https://github.com/vadimdemedes/ink) CLI for branching workflows in modern,
 AI-agentic, spec-driven development. Interactive when you want it, scriptable when your agent needs it.

@@ -1,5 +1,5 @@
 # Tasks: oss-community-setup
 
-- [ ] T1: Issue templates + PR template.
-- [ ] T2: CONTRIBUTING, CODE_OF_CONDUCT, SECURITY.
-- [ ] T3: README badges.
+- [x] T1: Issue templates + PR template.
+- [x] T2: CONTRIBUTING, CODE_OF_CONDUCT, SECURITY.
+- [x] T3: README badges.
