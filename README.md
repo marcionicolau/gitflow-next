@@ -16,7 +16,7 @@ gf2 modernizes classic [git-flow](https://nvie.com/posts/a-successful-git-branch
 ```sh
 pnpm install
 pnpm build
-pnpm link --global   # optional: puts `gf2` on your PATH
+pnpm add -g .         # optional: puts `gf2` on your PATH (pnpm v11+)
 ```
 
 ## Quick start
