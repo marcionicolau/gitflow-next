@@ -9,6 +9,11 @@ function workflowReference(config: Gf2Config, opts: {speckit?: boolean} = {}): s
 			? `- \`${config.branches.dev}\` — integration branch; features branch off it and merge back into it`
 			: `- \`${config.branches.main}\` — single-branch mode: features branch off it and merge straight back into it`;
 
+	const mainLine =
+		config.mode === 'git-flow'
+			? `- \`${config.branches.main}\` — production mainline; releases and hotfixes merge into it and version tags are cut there\n`
+			: '';
+
 	const speckitSection = opts.speckit
 		? `### spec-kit interop
 
@@ -28,8 +33,7 @@ This repository uses **gitflow-next** (${config.mode} mode) with semantic versio
 
 ### Branches
 
-PLACEHOLDER-NOOP
-${devLine}
+${mainLine}${devLine}
 - \`${config.prefixes.feature}<name>\` — feature branches, one per spec
 - \`${config.prefixes.release}<x.y.z>\` — release preparation branches
 - \`${config.prefixes.hotfix}<x.y.z>\` — hotfix branches, cut from the mainline
