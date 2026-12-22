@@ -1,0 +1,17 @@
+{
+	"version": "0.0.1",
+	"mode": "git-flow",
+	"branches": {
+		"main": "main",
+		"dev": "develop"
+	},
+	"prefixes": {
+		"feature": "feature/",
+		"release": "release/",
+		"hotfix": "hotfix/"
+	},
+	"versionFiles": [
+		"package.json"
+	],
+	"agents": []
+}
