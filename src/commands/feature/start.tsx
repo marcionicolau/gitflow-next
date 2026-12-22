@@ -1,12 +1,14 @@
 import React, {useEffect, useState} from 'react';
 import {Box, Text} from 'ink';
-import {ConfirmInput, Spinner, TextInput} from '@inkjs/ui';
+import {ConfirmInput, Spinner} from '@inkjs/ui';
 import zod from 'zod';
 import {argument} from 'pastel';
 import {type Gf2Config, integrationBranch, requireConfig} from '../../lib/config.js';
 import {branchExists, currentBranch, git, isWorkingTreeClean} from '../../lib/git.js';
 import {allocSpecId, kebabCase, scaffoldSpec} from '../../lib/specs.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
+import {EditorInput} from '../../lib/tui/editorInput.js';
+import {Chrome, KeyHints} from '../../lib/tui/chrome.js';
 
 export const args = zod.tuple([
 	zod
@@ -81,8 +83,9 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 	if (phase.name === 'name') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Text bold>Feature name</Text>
-				<TextInput placeholder="e.g. user-auth" onSubmit={value => {
+				<EditorInput historyKind="feature-name" placeholder="e.g. user-auth" onSubmit={value => {
 					const feature = kebabCase(value);
 					if (!feature) {
 						setPhase({name: 'error', message: 'Feature name must contain at least one letter or digit.'});
@@ -91,6 +94,7 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 
 					setPhase({name: 'spec', config: phase.config, feature});
 				}} />
+				<KeyHints>↑/↓ history · enter submit</KeyHints>
 			</Box>
 		);
 	}
@@ -98,6 +102,7 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 	if (phase.name === 'spec') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Box gap={1}>
 					<Text>Create a spec scaffold in specs/ for</Text>
 					<Text bold color="cyan">{phase.feature}</Text>

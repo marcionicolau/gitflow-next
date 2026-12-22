@@ -1,9 +1,11 @@
 import React, {useEffect, useState} from 'react';
 import {Box, Text} from 'ink';
-import {ConfirmInput, Select, Spinner, TextInput} from '@inkjs/ui';
+import {ConfirmInput, Spinner} from '@inkjs/ui';
 import zod from 'zod';
 import {argument} from 'pastel';
-import {commitTypes, formatCommitHeader, isConventionalCommit, parseCommitHeader} from '../lib/conventional.js';
+import {commitTypes, commitTypeNames, formatCommitHeader, isConventionalCommit, mineScopes, parseCommitHeader} from '../lib/conventional.js';
+import {EditorInput} from '../lib/tui/editorInput.js';
+import {Chrome, KeyHints} from '../lib/tui/chrome.js';
 import {git, isInsideRepo} from '../lib/git.js';
 import {Failure, Hint, Success} from '../lib/ui.js';
 
@@ -50,8 +52,18 @@ type Phase =
 	| {name: 'done'; header: string}
 	| {name: 'error'; message: string};
 
+function nextAfterType(draft: Draft): Phase {
+	// A scope passed via CLI is respected as-is; otherwise ask (it's skippable).
+	if (draft.scope === undefined) {
+		return {name: 'scope', draft};
+	}
+
+	return draft.message ? {name: 'breaking', draft} : {name: 'message', draft};
+}
+
 export default function Commit({args: [messageArg], options: opts}: Props) {
 	const [phase, setPhase] = useState<Phase>({name: 'check'});
+	const [scopes, setScopes] = useState<string[]>([]);
 
 	useEffect(() => {
 		(async () => {
@@ -88,6 +100,8 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 				return;
 			}
 
+			setScopes(await mineScopes());
+
 			if (!draft.type) {
 				setPhase({name: 'type', draft});
 			} else if (!draft.message) {
@@ -109,15 +123,25 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 	if (phase.name === 'type') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Text bold>Commit type</Text>
-				<Hint>Angular/conventional-commit types — feat and fix drive semver bumps; ! marks breaking.</Hint>
-				<Select
-					options={commitTypes.map(t => ({label: `${t.type.padEnd(9)} ${t.description}`, value: t.type as string}))}
-					onChange={type => {
+				<Hint>{commitTypes.map(t => `${t.type}: ${t.description}`).join(' — ')}</Hint>
+				<EditorInput
+					key="type"
+					placeholder="feat"
+					suggestions={input => commitTypeNames.filter(t => t.startsWith(input.toLowerCase()))}
+					onSubmit={value => {
+						const type = value.trim().toLowerCase();
+						if (!commitTypeNames.includes(type)) {
+							setPhase({name: 'error', message: `Unknown type "${value}" — pick one of: ${commitTypeNames.join(', ')}`});
+							return;
+						}
+
 						const draft = {...phase.draft, type};
-						setPhase(draft.message ? {name: 'breaking', draft} : {name: 'message', draft});
+						setPhase(nextAfterType(draft));
 					}}
 				/>
+				<KeyHints>type to filter · tab accept · enter submit · esc dismiss</KeyHints>
 			</Box>
 		);
 	}
@@ -125,14 +149,19 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 	if (phase.name === 'scope') {
 		return (
 			<Box flexDirection="column">
-				<Text>Scope (optional — enter to skip)</Text>
-				<TextInput
+				<Chrome />
+				<Text>Scope (optional — enter to skip, tab accepts suggestion)</Text>
+				<EditorInput
+					key="scope"
 					placeholder="e.g. auth"
+					suggestions={scopes}
+					historyKind="commit-scope"
 					onSubmit={value => {
 						const draft = {...phase.draft, scope: value.trim() || undefined};
 						setPhase(draft.message ? {name: 'breaking', draft} : {name: 'message', draft});
 					}}
 				/>
+				<KeyHints>tab accept · ↑/↓ history & suggestions · enter submit · esc dismiss</KeyHints>
 			</Box>
 		);
 	}
@@ -140,10 +169,13 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 	if (phase.name === 'message') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Text>
 					Message <Text dimColor>(imperative, lowercase, no period — e.g. "add login endpoint")</Text>
 				</Text>
-				<TextInput
+				<EditorInput
+					key="message"
+					historyKind="commit-message"
 					onSubmit={value => {
 						const message = value.trim();
 						if (!message) {
@@ -155,6 +187,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 						setPhase(phase.draft.type ? {name: 'breaking', draft} : {name: 'type', draft});
 					}}
 				/>
+				<KeyHints>↑/↓ history · enter submit</KeyHints>
 			</Box>
 		);
 	}
@@ -162,6 +195,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 	if (phase.name === 'breaking') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Box gap={1}>
 					<Text>Breaking change?</Text>
 					<ConfirmInput

@@ -121,3 +121,24 @@ export async function commitsSinceLastTag(ref?: string): Promise<string[]> {
 		return [];
 	}
 }
+
+// Scopes mined from the repo's own commit history, deduped and frequency-ordered —
+// feeds autocomplete in interactive prompts.
+export async function mineScopes(limit = 200): Promise<string[]> {
+	let out: string;
+	try {
+		out = await git(['log', `--format=%s`, `-${limit}`]);
+	} catch {
+		return [];
+	}
+
+	const counts = new Map<string, number>();
+	for (const line of out.split('\n').filter(Boolean)) {
+		const parsed = parseCommitHeader(line);
+		if (parsed?.scope) {
+			counts.set(parsed.scope, (counts.get(parsed.scope) ?? 0) + 1);
+		}
+	}
+
+	return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([scope]) => scope);
+}

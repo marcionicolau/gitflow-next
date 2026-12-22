@@ -1,11 +1,13 @@
 import React, {useEffect, useState} from 'react';
 import {Box, Text} from 'ink';
-import {Spinner, TextInput} from '@inkjs/ui';
+import {Spinner} from '@inkjs/ui';
 import zod from 'zod';
 import {argument} from 'pastel';
 import {git, isInsideRepo} from '../../lib/git.js';
 import {kebabCase, scaffoldSpec} from '../../lib/specs.js';
 import {Failure, Success} from '../../lib/ui.js';
+import {EditorInput} from '../../lib/tui/editorInput.js';
+import {Chrome, KeyHints} from '../../lib/tui/chrome.js';
 
 export const args = zod.tuple([
 	zod
@@ -58,8 +60,10 @@ export default function SpecNew({args: [nameArg]}: Props) {
 	if (phase.name === 'input') {
 		return (
 			<Box flexDirection="column">
+			<Chrome />
 				<Text bold>Spec name</Text>
-				<TextInput
+				<EditorInput
+				historyKind="spec-name"
 					placeholder="e.g. user-auth"
 					onSubmit={value => {
 						const slug = kebabCase(value);
