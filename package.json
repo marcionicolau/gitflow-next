@@ -1,5 +1,5 @@
 {
-  "name": "gitflow-next",
+  "name": "@marcionicolau/gitflow-next",
   "version": "0.1.0",
   "description": "gitflow-next: branching workflow CLI for AI-agentic, spec-driven development",
   "type": "module",
@@ -12,6 +12,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "prepublishOnly": "pnpm build",
     "build": "tsc",
     "dev": "tsc && node build/cli.js",
     "typecheck": "tsc --noEmit"
@@ -50,5 +51,8 @@
     "url": "git+https://github.com/marcionicolau/gitflow-next.git"
   },
   "homepage": "https://github.com/marcionicolau/gitflow-next#readme",
-  "bugs": "https://github.com/marcionicolau/gitflow-next/issues"
+  "bugs": "https://github.com/marcionicolau/gitflow-next/issues",
+  "publishConfig": {
+    "@marcionicolau:registry": "https://npm.pkg.github.com"
+  }
 }
