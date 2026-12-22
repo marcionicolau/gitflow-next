@@ -7,7 +7,7 @@ This repository uses **gitflow-next** (git-flow mode) with semantic versioning a
 
 ### Branches
 
-PLACEHOLDER-NOOP
+- `main` — production mainline; releases and hotfixes merge into it and version tags are cut there
 - `develop` — integration branch; features branch off it and merge back into it
 - `feature/<name>` — feature branches, one per spec
 - `release/<x.y.z>` — release preparation branches
