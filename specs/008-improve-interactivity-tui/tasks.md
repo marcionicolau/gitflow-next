@@ -2,7 +2,7 @@
 
 <!-- Ordered, independently verifiable. One commit per task is a good default. -->
 
-- [ ] T1: `EditorInput` component — editing, history, autocomplete dropdown — with scope mining helper in git.ts; verified in isolation via a temp harness.
+- [x] T1: `EditorInput` component — editing, history, autocomplete dropdown — with scope mining helper in git.ts; verified in isolation via a temp harness.
 - [ ] T2: Adopt `EditorInput` in `gfn commit` (type/scope/message) — AC-1.
 - [ ] T3: `FlowChrome` header/footer — width-aware, workflow state; adopt in feature start + spec new + commit — AC-2.
 - [ ] T4: TaskRunner card rework with collapse/windowing — AC-3, verified across feature finish and release start in scratch repo.
