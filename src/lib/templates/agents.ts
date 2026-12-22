@@ -3,11 +3,24 @@ import type {Gf2Config} from '../config.js';
 export const gfnSectionStart = '<!-- gfn:start -->';
 export const gfnSectionEnd = '<!-- gfn:end -->';
 
-function workflowReference(config: Gf2Config): string {
+function workflowReference(config: Gf2Config, opts: {speckit?: boolean} = {}): string {
 	const devLine =
 		config.mode === 'git-flow'
 			? `- \`${config.branches.dev}\` — integration branch; features branch off it and merge back into it`
-			: '- Features branch off the trunk and merge straight back into it';
+			: `- \`${config.branches.main}\` — single-branch mode: features branch off it and merge straight back into it`;
+
+	const speckitSection = opts.speckit
+		? `### spec-kit interop
+
+This repository also uses [spec-kit](https://github.com/github/spec-kit) (.specify/ present). Division of labor:
+
+- **spec-kit** owns the inner spec loop: /speckit-specify, /speckit-clarify, /speckit-plan, /speckit-tasks, /speckit-implement — use these to author and implement specs.
+- **gfn** owns the branch/release lifecycle: spec-kit feature branches (feature/NNN-slug, per .specify/extensions/git/git-config.yml) are ordinary gfn feature branches — merge them with \`gfn feature finish\`, cut releases with \`gfn release start\`.
+- NEVER create or merge branches with raw git; let spec-kit create them (before_specify hook) or use \`gfn feature start\`.
+- spec-kit auto-commits use conventional commits (commit_style: conventional) — same rules as everything else.
+
+`
+		: '';
 
 	return `## Branching workflow (gitflow-next)
 
@@ -15,18 +28,18 @@ This repository uses **gitflow-next** (${config.mode} mode) with semantic versio
 
 ### Branches
 
-- \`${config.branches.trunk}\` — the trunk. Always releasable. Releases are tagged here as \`vX.Y.Z\`
+PLACEHOLDER-NOOP
 ${devLine}
 - \`${config.prefixes.feature}<name>\` — feature branches, one per spec
 - \`${config.prefixes.release}<x.y.z>\` — release preparation branches
-- \`${config.prefixes.hotfix}<x.y.z>\` — hotfix branches, cut from the trunk
+- \`${config.prefixes.hotfix}<x.y.z>\` — hotfix branches, cut from the mainline
 
 ### Rules
 
-1. NEVER commit directly to \`${config.branches.trunk}\`${config.mode === 'git-flow' ? ` or \`${config.branches.dev}\`` : ''}. Always start a feature with \`gfn feature start <name>\`.
+1. NEVER commit directly to \`${config.branches.main}\`${config.mode === 'git-flow' ? ` or \`${config.branches.dev}\`` : ''}. Always start a feature with \`gfn feature start <name>\`.
 2. Every feature has a spec in \`specs/NNN-<name>/\` (spec.md, plan.md, tasks.md). Read it before writing code; update tasks.md checkboxes as tasks complete.
-3. Semantic versioning is mandatory. Breaking changes → major, features → minor, fixes → patch. Releases are cut with \`gfn release start\` and finished with \`gfn release finish\` (merges to trunk, tags \`vX.Y.Z\`, backmerges).
-4. Hotfixes branch from the trunk only: \`gfn hotfix start\`.
+3. Semantic versioning is mandatory. Breaking changes → major, features → minor, fixes → patch. Releases are cut with \`gfn release start\` and finished with \`gfn release finish\` (merges to main, tags \`vX.Y.Z\`, backmerges).
+4. Hotfixes branch from the mainline only: \`gfn hotfix start\`.
 5. Keep commits small and scoped to a single task in tasks.md.
 
 ### Conventional commits (mandatory)
@@ -59,7 +72,7 @@ Types (per @commitlint/config-conventional, Angular convention):
 - Use \`gfn commit\` for guided commits, or \`gfn commit --type feat --scope auth --message "add login"\` non-interactively.
 - \`gfn release start\` infers the semver bump from these types — accuracy here directly controls versioning.
 
-### Common commands
+${speckitSection}### Common commands
 
 \`\`\`sh
 gfn status                  # workflow dashboard
@@ -67,7 +80,7 @@ gfn feature start <name>    # branch + spec scaffold
 gfn feature finish          # merge back, clean up
 gfn release start           # interactive semver bump
 gfn release finish          # merge, tag, backmerge
-gfn hotfix start            # patch branch from trunk
+gfn hotfix start            # patch branch from main
 gfn spec new <name>         # standalone spec scaffold
 gfn commit                  # guided conventional commit
 gfn install hooks           # enforce conventional commits via commit-msg hook
@@ -89,11 +102,11 @@ export type AgentFile = {
 	content: string;
 };
 
-export function claudeFiles(config: Gf2Config): AgentFile[] {
+export function claudeFiles(config: Gf2Config, opts: {speckit?: boolean} = {}): AgentFile[] {
 	return [
 		{
 			path: 'CLAUDE.md',
-			content: workflowReference(config),
+			content: workflowReference(config, opts),
 		},
 		{
 			path: '.claude/commands/gfn-feature.md',
@@ -137,22 +150,22 @@ export function claudeFiles(config: Gf2Config): AgentFile[] {
 	];
 }
 
-export function devinFiles(config: Gf2Config): AgentFile[] {
+export function devinFiles(config: Gf2Config, opts: {speckit?: boolean} = {}): AgentFile[] {
 	return [
 		{
 			path: 'AGENTS.md',
-			content: workflowReference(config),
+			content: workflowReference(config, opts),
 		},
 		{
 			path: '.devin/skills/gfn-workflow/SKILL.md',
 			content: `---
 name: gfn-workflow
-description: Execute the gfn branch/trunk workflow — feature branches with spec-driven development, semver releases and hotfixes via the gfn CLI. Use when starting or finishing features, cutting releases, writing specs, or applying hotfixes in this repository.
+description: Execute the gfn branching workflow — feature branches with spec-driven development, semver releases and hotfixes via the gfn CLI. Use when starting or finishing features, cutting releases, writing specs, or applying hotfixes in this repository.
 ---
 
 # gfn workflow
 
-${workflowReference(config)}
+${workflowReference(config, opts)}
 
 ## Agent playbook
 

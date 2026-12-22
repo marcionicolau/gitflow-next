@@ -153,7 +153,8 @@ export default function InstallAgent({args: [agentArg], options: opts}: Props) {
 			title: `Install ${agent} integration`,
 			run: async () => {
 				const root = await repoRoot();
-				const files = agent === 'claude' ? claudeFiles(config) : devinFiles(config);
+				const speckit = fs.existsSync(path.join(root, '.specify'));
+				const files = agent === 'claude' ? claudeFiles(config, {speckit}) : devinFiles(config, {speckit});
 				const written = await writeAgentFiles(root, files);
 				return written.join(', ');
 			},

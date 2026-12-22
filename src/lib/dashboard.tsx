@@ -82,7 +82,7 @@ export default function Dashboard() {
 				<Text dimColor>on branch</Text>
 				<Text color="cyan" bold>{state.current}</Text>
 			</Box>
-			<BranchGroup title="trunk" color="green" branches={state.branches.filter(b => b === config.branches.trunk)} />
+			<BranchGroup title="main" color="green" branches={state.branches.filter(b => b === config.branches.main)} />
 			{config.mode === 'git-flow' ? (
 				<BranchGroup title="dev" color="green" branches={state.branches.filter(b => b === config.branches.dev)} />
 			) : undefined}

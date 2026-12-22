@@ -5,7 +5,7 @@ import zod from 'zod';
 import {argument} from 'pastel';
 import {type Gf2Config, integrationBranch, requireConfig} from '../../lib/config.js';
 import {branchExists, currentBranch, git, isWorkingTreeClean} from '../../lib/git.js';
-import {kebabCase, scaffoldSpec} from '../../lib/specs.js';
+import {allocSpecId, kebabCase, scaffoldSpec} from '../../lib/specs.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
 
 export const args = zod.tuple([
@@ -28,7 +28,7 @@ type Phase =
 	| {name: 'load'}
 	| {name: 'name'; config: Gf2Config}
 	| {name: 'spec'; config: Gf2Config; feature: string}
-	| {name: 'run'; config: Gf2Config; feature: string; withSpec: boolean}
+	| {name: 'run'; config: Gf2Config; feature: string; withSpec: boolean; specId?: string}
 	| {name: 'done'; branch: string; specDir?: string}
 	| {name: 'error'; message: string};
 
@@ -104,7 +104,11 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 					<Text>?</Text>
 					<ConfirmInput
 						defaultChoice="confirm"
-						onConfirm={() => setPhase({name: 'run', config: phase.config, feature: phase.feature, withSpec: true})}
+						onConfirm={() => {
+						allocSpecId(phase.feature).then(({id}) =>
+							setPhase({name: 'run', config: phase.config, feature: phase.feature, withSpec: true, specId: id}),
+						);
+					}}
 						onCancel={() => setPhase({name: 'run', config: phase.config, feature: phase.feature, withSpec: false})}
 					/>
 				</Box>
@@ -114,8 +118,11 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 	}
 
 	if (phase.name === 'run') {
-		const {config, feature, withSpec} = phase;
-		const branch = `${config.prefixes.feature}${feature}`;
+		const {config, feature, withSpec, specId} = phase;
+		// spec-kit git extension convention: branch carries the feature number
+		// (feature/NNN-slug), matching specs/NNN-slug one-to-one.
+		const branchSuffix = withSpec && specId ? specId : feature;
+		const branch = `${config.prefixes.feature}${branchSuffix}`;
 		const base = integrationBranch(config);
 		let specDir: string | undefined;
 
@@ -141,7 +148,7 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 						{
 							title: 'Scaffold spec + commit',
 							run: async () => {
-								specDir = await scaffoldSpec(feature);
+								specDir = await scaffoldSpec(feature, specId);
 								await git(['add', 'specs']);
 								await git(['commit', '-m', `chore(spec): scaffold spec for ${feature}`]);
 								return specDir;

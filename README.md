@@ -1,11 +1,11 @@
 # gitflow-next
 
-A TypeScript/[Ink](https://github.com/vadimdemedes/ink) CLI for branch/trunk workflows in modern,
+A TypeScript/[Ink](https://github.com/vadimdemedes/ink) CLI for branching workflows in modern,
 AI-agentic, spec-driven development. Interactive when you want it, scriptable when your agent needs it.
 
 gfn modernizes classic [git-flow](https://nvie.com/posts/a-successful-git-branching-model/) with:
 
-- **Trunk or git-flow mode** — single-trunk with short-lived branches, or classic trunk+dev integration
+- **Main or git-flow mode** — single-branch workflow, or classic main+dev integration
 - **Semantic versioning built-in** — releases infer their bump from conventional commits since the last tag
 - **Spec-driven development** — every feature gets a `specs/NNN-<name>/` scaffold (spec → plan → tasks)
 - **Conventional commits enforced** — `@commitlint/config-conventional` types, validated by an optional hook
@@ -40,17 +40,17 @@ gfn install hooks           # enforce conventional commits locally
 ## The workflow
 
 ```
-trunk (main)  ───── always releasable, tagged vX.Y.Z
+main        ───── always releasable, tagged vX.Y.Z
 dev (develop) ───── integration branch (git-flow mode only)
 feature/<name> ──── one per spec, merged back with --no-ff
-release/<x.y.z> ─── version bump + release notes, tagged on trunk
-hotfix/<x.y.z> ──── patch branch cut from trunk
+release/<x.y.z> ─── version bump + release notes, tagged on main
+hotfix/<x.y.z> ──── patch branch cut from main
 ```
 
 ```sh
 gfn                       # dashboard: mode, version, in-flight branches, agents
 
-gfn feature start login   # branch off dev/trunk + scaffold specs/001-login/
+gfn feature start login   # branch off dev/main + scaffold specs/001-login/
 #   ... fill in spec.md, plan.md, tasks.md, implement task by task ...
 gfn commit                # guided conventional commit (type → scope → message → breaking?)
 gfn feature finish        # merge --no-ff back, delete branch
@@ -58,9 +58,9 @@ gfn feature finish        # merge --no-ff back, delete branch
 gfn release start         # suggests bump: analyzes commits since last tag
 #   Since last tag: 3 feat · 1 fix/perf · 0 breaking · 2 other
 #   ❯ minor → 0.2.0  ← suggested
-gfn release finish        # merge to trunk, tag vX.Y.Z, backmerge to dev, cleanup
+gfn release finish        # merge to main, tag vX.Y.Z, backmerge to dev, cleanup
 
-gfn hotfix start          # patch branch from trunk
+gfn hotfix start          # patch branch from main
 gfn hotfix finish         # same merge/tag/backmerge dance
 ```
 
@@ -132,7 +132,7 @@ a spec standalone; `gfn feature start` offers to create one automatically.
 {
 	"version": "0.2.0",
 	"mode": "git-flow",
-	"branches": {"trunk": "main", "dev": "develop"},
+	"branches": {"main": "main", "dev": "develop"},
 	"prefixes": {"feature": "feature/", "release": "release/", "hotfix": "hotfix/"},
 	"versionFiles": ["package.json"],
 	"agents": ["claude", "devin"]

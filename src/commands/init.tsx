@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const options = zod.object({
-	mode: zod.enum(['git-flow', 'trunk']).optional().describe('Workflow mode'),
+	mode: zod.enum(['git-flow', 'main']).optional().describe('Workflow mode'),
 	yes: zod.boolean().default(false).describe('Accept all defaults, no prompts'),
 });
 
@@ -21,9 +21,9 @@ type Props = {
 type Phase =
 	| {name: 'check'}
 	| {name: 'mode'}
-	| {name: 'trunk'; mode: Gf2Config['mode']}
-	| {name: 'dev'; mode: Gf2Config['mode']; trunk: string}
-	| {name: 'version'; mode: Gf2Config['mode']; trunk: string; dev: string}
+	| {name: 'main'; mode: Gf2Config['mode']}
+	| {name: 'dev'; mode: Gf2Config['mode']; main: string}
+	| {name: 'version'; mode: Gf2Config['mode']; main: string; dev: string}
 	| {name: 'confirm'; config: Gf2Config}
 	| {name: 'run'; config: Gf2Config}
 	| {name: 'done'}
@@ -46,7 +46,7 @@ async function packageVersion(): Promise<string | undefined> {
 
 export default function Init({options: opts}: Props) {
 	const [phase, setPhase] = useState<Phase>({name: 'check'});
-	const [defaults, setDefaults] = useState({trunk: 'main', version: '0.1.0'});
+	const [defaults, setDefaults] = useState({main: 'main', version: '0.1.0'});
 
 	useEffect(() => {
 		(async () => {
@@ -62,26 +62,26 @@ export default function Init({options: opts}: Props) {
 
 			const detected = await defaultBranch();
 			const pkg = await packageVersion();
-			const trunkDefault = detected ?? 'main';
+			const mainDefault = detected ?? 'main';
 			const versionDefault = pkg ?? '0.1.0';
-			setDefaults({trunk: trunkDefault, version: versionDefault});
+			setDefaults({main: mainDefault, version: versionDefault});
 
-			const build = (mode: Gf2Config['mode'], trunk: string, dev: string, version: string): Gf2Config => ({
+			const build = (mode: Gf2Config['mode'], main: string, dev: string, version: string): Gf2Config => ({
 				version,
 				mode,
-				branches: {trunk, dev},
+				branches: {main, dev},
 				prefixes: {feature: 'feature/', release: 'release/', hotfix: 'hotfix/'},
 				versionFiles: fs.existsSync(path.join(process.cwd(), 'package.json')) ? ['package.json'] : [],
 				agents: [],
 			});
 
 			if (opts.yes) {
-				setPhase({name: 'run', config: build(opts.mode ?? 'git-flow', trunkDefault, 'develop', versionDefault)});
+				setPhase({name: 'run', config: build(opts.mode ?? 'git-flow', mainDefault, 'develop', versionDefault)});
 				return;
 			}
 
 			if (opts.mode) {
-				setPhase({name: 'trunk', mode: opts.mode});
+				setPhase({name: 'main', mode: opts.mode});
 				return;
 			}
 
@@ -103,24 +103,24 @@ export default function Init({options: opts}: Props) {
 				<Text bold>Choose a workflow mode</Text>
 				<Select
 					options={[
-						{label: 'git-flow — trunk + dev integration branch, release branches (classic, structured)', value: 'git-flow' as const},
-						{label: 'trunk — single trunk, short-lived feature branches, tags on trunk (modern, lean)', value: 'trunk' as const},
+						{label: 'git-flow — main + dev integration branch, release branches (classic, structured)', value: 'git-flow' as const},
+						{label: 'main — single-branch workflow: short-lived features merge straight to main (modern, lean)', value: 'main' as const},
 					]}
-					onChange={mode => setPhase({name: 'trunk', mode: mode as Gf2Config['mode']})}
+					onChange={mode => setPhase({name: 'main', mode: mode as Gf2Config['mode']})}
 				/>
 			</Box>
 		);
 	}
 
-	if (phase.name === 'trunk') {
+	if (phase.name === 'main') {
 		return (
 			<Box flexDirection="column">
-				<Text>Trunk branch name (default: {defaults.trunk})</Text>
+				<Text>Main branch name (default: {defaults.main})</Text>
 				<TextInput
-					placeholder={defaults.trunk}
+					placeholder={defaults.main}
 					onSubmit={value => {
-						const trunk = value.trim() || defaults.trunk;
-						setPhase(phase.mode === 'git-flow' ? {name: 'dev', mode: phase.mode, trunk} : {name: 'version', mode: phase.mode, trunk, dev: trunk});
+						const main = value.trim() || defaults.main;
+						setPhase(phase.mode === 'git-flow' ? {name: 'dev', mode: phase.mode, main} : {name: 'version', mode: phase.mode, main, dev: main});
 					}}
 				/>
 			</Box>
@@ -135,7 +135,7 @@ export default function Init({options: opts}: Props) {
 					placeholder="develop"
 					onSubmit={value => {
 						const dev = value.trim() || 'develop';
-						setPhase({name: 'version', mode: phase.mode, trunk: phase.trunk, dev});
+						setPhase({name: 'version', mode: phase.mode, main: phase.main, dev});
 					}}
 				/>
 			</Box>
@@ -155,7 +155,7 @@ export default function Init({options: opts}: Props) {
 							config: {
 								version,
 								mode: phase.mode,
-								branches: {trunk: phase.trunk, dev: phase.dev},
+								branches: {main: phase.main, dev: phase.dev},
 								prefixes: {feature: 'feature/', release: 'release/', hotfix: 'hotfix/'},
 								versionFiles: fs.existsSync('package.json') ? ['package.json'] : [],
 								agents: [],
@@ -173,7 +173,7 @@ export default function Init({options: opts}: Props) {
 			<Box flexDirection="column">
 				<Text bold>Initialize gfn with:</Text>
 				<Text>  mode:     {config.mode}</Text>
-				<Text>  trunk:    {config.branches.trunk}</Text>
+				<Text>  main:    {config.branches.main}</Text>
 				{config.mode === 'git-flow' ? <Text>  dev:      {config.branches.dev}</Text> : undefined}
 				<Text>  version:  {config.version}</Text>
 				<Box marginTop={1} gap={1}>
@@ -210,35 +210,35 @@ export default function Init({options: opts}: Props) {
 				},
 			},
 			{
-				title: `Ensure trunk branch "${config.branches.trunk}"`,
+				title: `Ensure main branch "${config.branches.main}"`,
 				run: async () => {
 					if (!(await hasCommits())) {
 						// Unborn HEAD: the initial commit below creates the branch.
 						const current = await currentBranch();
-						if (current && current !== config.branches.trunk) {
-							await git(['checkout', '-b', config.branches.trunk]);
+						if (current && current !== config.branches.main) {
+							await git(['checkout', '-b', config.branches.main]);
 							return 'created (unborn)';
 						}
 
 						return 'no commits yet — initial commit will create it';
 					}
 
-					if (await branchExists(config.branches.trunk)) {
+					if (await branchExists(config.branches.main)) {
 						const current = await currentBranch();
-						if (current !== config.branches.trunk) {
-							await git(['checkout', config.branches.trunk]);
+						if (current !== config.branches.main) {
+							await git(['checkout', config.branches.main]);
 							return 'checked out';
 						}
 
 						return 'already exists';
 					}
 
-					await git(['checkout', '-b', config.branches.trunk]);
+					await git(['checkout', '-b', config.branches.main]);
 					return 'created';
 				},
 			},
 			{
-				title: 'Commit gfn scaffolding on trunk',
+				title: 'Commit gfn scaffolding on main',
 				run: async () => {
 					await git(['add', '.gfnrc.json', 'specs']);
 					const staged = await git(['diff', '--cached', '--name-only']);
@@ -260,16 +260,16 @@ export default function Init({options: opts}: Props) {
 						{
 							title: `Ensure dev branch "${config.branches.dev}"`,
 							run: async () => {
-								if (!(await branchExists(config.branches.trunk))) {
-									return 'trunk not ready — create it manually';
+								if (!(await branchExists(config.branches.main))) {
+									return 'main not ready — create it manually';
 								}
 
 								if (await branchExists(config.branches.dev)) {
 									return 'already exists';
 								}
 
-								await git(['branch', config.branches.dev, config.branches.trunk]);
-								return 'created from trunk (includes gfn config)';
+								await git(['branch', config.branches.dev, config.branches.main]);
+								return 'created from main (includes gfn config)';
 							},
 						} satisfies Step,
 					]

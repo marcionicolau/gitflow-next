@@ -41,7 +41,7 @@ export function StartFlow({kind, bump}: {kind: FlowKind; bump?: BumpType}) {
 				return;
 			}
 
-			const base = kind === 'hotfix' ? config.branches.trunk : integrationBranch(config);
+			const base = kind === 'hotfix' ? config.branches.main : integrationBranch(config);
 			if (!(await branchExists(base))) {
 				setPhase({name: 'error', message: `Base branch "${base}" does not exist.`});
 				return;
@@ -105,7 +105,7 @@ export function StartFlow({kind, bump}: {kind: FlowKind; bump?: BumpType}) {
 	if (phase.name === 'run') {
 		const {config, version} = phase;
 		const branch = `${config.prefixes[kind]}${version}`;
-		const base = kind === 'hotfix' ? config.branches.trunk : integrationBranch(config);
+		const base = kind === 'hotfix' ? config.branches.main : integrationBranch(config);
 
 		const steps: Step[] = [
 			{

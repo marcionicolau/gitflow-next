@@ -33,18 +33,42 @@ export async function nextSpecNumber(): Promise<number> {
 	return max + 1;
 }
 
-export async function scaffoldSpec(name: string): Promise<string> {
+// Allocate the spec-kit-style id (NNN-slug) for a feature without writing anything.
+// The same id is used for the spec directory AND the feature branch, so branches
+// match the spec-kit git extension convention ({number}-{slug}).
+export async function allocSpecId(name: string): Promise<{id: string; slug: string}> {
 	const slug = kebabCase(name);
 	if (!slug) {
 		throw new Error('Spec name must contain at least one letter or digit.');
 	}
 
 	const number = await nextSpecNumber();
-	const id = `${String(number).padStart(3, '0')}-${slug}`;
+	return {id: `${String(number).padStart(3, '0')}-${slug}`, slug};
+}
+
+export async function scaffoldSpec(name: string, existingId?: string): Promise<string> {
+	const {id, slug} = existingId ? {id: existingId, slug: kebabCase(name)} : await allocSpecId(name);
 	const dir = path.join(await specsDir(), id);
 	fs.mkdirSync(dir, {recursive: true});
-	fs.writeFileSync(path.join(dir, 'spec.md'), specTemplate(slug));
-	fs.writeFileSync(path.join(dir, 'plan.md'), planTemplate(slug));
-	fs.writeFileSync(path.join(dir, 'tasks.md'), tasksTemplate(slug));
+	const writeIfMissing = (file: string, content: string) => {
+		const fullPath = path.join(dir, file);
+		if (!fs.existsSync(fullPath)) {
+			fs.writeFileSync(fullPath, content);
+		}
+	};
+
+	writeIfMissing('spec.md', specTemplate(slug));
+	writeIfMissing('plan.md', planTemplate(slug));
+	writeIfMissing('tasks.md', tasksTemplate(slug));
 	return path.join('specs', id);
+}
+
+// True when the repository has spec-kit (github/spec-kit) initialized.
+export async function hasSpeckit(): Promise<boolean> {
+	try {
+		const root = await repoRoot();
+		return fs.existsSync(path.join(root, '.specify'));
+	} catch {
+		return false;
+	}
 }

@@ -1,7 +1,7 @@
 {
   "name": "gitflow-next",
   "version": "0.1.0",
-  "description": "gitflow-next: branch/trunk workflow CLI for AI-agentic, spec-driven development",
+  "description": "gitflow-next: branching workflow CLI for AI-agentic, spec-driven development",
   "type": "module",
   "bin": {
     "gitflow-next": "build/cli.js",
@@ -37,7 +37,7 @@
   ],
   "keywords": [
     "git-flow",
-    "trunk-based-development",
+    "gitflow",
     "conventional-commits",
     "semver",
     "spec-driven",

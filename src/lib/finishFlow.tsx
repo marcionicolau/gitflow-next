@@ -75,7 +75,7 @@ export function FinishFlow({kind}: {kind: FlowKind}) {
 			<Box flexDirection="column">
 				<Text>
 					Finish <Text color="cyan" bold>{phase.branch}</Text>: merge into{' '}
-					<Text color="green" bold>{phase.config.branches.trunk}</Text>, tag{' '}
+					<Text color="green" bold>{phase.config.branches.main}</Text>, tag{' '}
 					<Text color="magenta" bold>v{version}</Text>
 					{phase.config.mode === 'git-flow' ? (
 						<>
@@ -99,15 +99,15 @@ export function FinishFlow({kind}: {kind: FlowKind}) {
 		const tag = `v${version}`;
 		const steps: Step[] = [
 			{
-				title: `Check out ${config.branches.trunk}`,
+				title: `Check out ${config.branches.main}`,
 				run: async () => {
-					await git(['checkout', config.branches.trunk]);
+					await git(['checkout', config.branches.main]);
 				},
 			},
 			{
 				title: `Merge ${branch} (--no-ff)`,
 				run: async () => {
-					await git(['merge', '--no-ff', branch, '-m', `Merge branch '${branch}' into ${config.branches.trunk}`]);
+					await git(['merge', '--no-ff', branch, '-m', `Merge branch '${branch}' into ${config.branches.main}`]);
 				},
 			},
 			{

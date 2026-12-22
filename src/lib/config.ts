@@ -3,13 +3,13 @@ import path from 'node:path';
 import {z} from 'zod';
 import {repoRoot} from './git.js';
 
-export const workflowModes = ['git-flow', 'trunk'] as const;
+export const workflowModes = ['git-flow', 'main'] as const;
 
 export const configSchema = z.object({
 	version: z.string(),
 	mode: z.enum(workflowModes),
 	branches: z.object({
-		trunk: z.string(),
+		main: z.string(),
 		dev: z.string(),
 	}),
 	prefixes: z.object({
@@ -61,5 +61,5 @@ export async function saveConfig(config: Gf2Config): Promise<void> {
 }
 
 export function integrationBranch(config: Gf2Config): string {
-	return config.mode === 'git-flow' ? config.branches.dev : config.branches.trunk;
+	return config.mode === 'git-flow' ? config.branches.dev : config.branches.main;
 }
