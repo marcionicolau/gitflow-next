@@ -5,50 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {execa} from 'execa';
 import {isInsideRepo, repoRoot} from '../../lib/git.js';
+import {speckitConfigRelPath, writeSpeckitConfig} from '../../lib/speckit.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
-
-// Minimal git extension config written when none exists yet.
-const freshConfig = `# Git Branching Workflow Extension Configuration
-# Interop settings managed by gfn — spec-kit branches land in gfn's feature/*
-# namespace and auto-commits use conventional commit messages.
-
-branch_numbering: sequential
-branch_template: ""
-branch_prefix: "feature"
-init_commit_message: "chore: initial commit"
-commit_style: conventional
-
-auto_commit:
-  default: true
-`;
-
-// Keys gfn manages in an existing git-config.yml.
-const managedKeys: Array<{key: string; value: string}> = [
-	{key: 'branch_prefix', value: '"feature"'},
-	{key: 'commit_style', value: 'conventional'},
-];
-
-function patchConfig(existing: string): {content: string; patched: string[]} {
-	let content = existing;
-	const patched: string[] = [];
-
-	for (const {key, value} of managedKeys) {
-		const pattern = new RegExp(`^${key}:.*$`, 'm');
-		if (pattern.test(content)) {
-			const current = content.match(pattern)![0];
-			const desired = `${key}: ${value}`;
-			if (current.trim() !== desired) {
-				content = content.replace(pattern, desired);
-				patched.push(`${key} → ${value}`);
-			}
-		} else {
-			content = `${content.trimEnd()}\n${key}: ${value}\n`;
-			patched.push(`${key} → ${value} (added)`);
-		}
-	}
-
-	return {content, patched};
-}
 
 type Phase =
 	| {name: 'check'}
@@ -109,27 +67,11 @@ export default function InstallSpeckit() {
 	}
 
 	if (phase.name === 'run') {
-		const configRel = path.join('.specify', 'extensions', 'git', 'git-config.yml');
+		const configRel = speckitConfigRelPath;
 		const steps: Step[] = [
 			{
 				title: `Write/patch ${configRel}`,
-				run: async () => {
-					const fullPath = path.join(phase.root, configRel);
-					if (fs.existsSync(fullPath)) {
-						const existing = fs.readFileSync(fullPath, 'utf8');
-						const {content, patched} = patchConfig(existing);
-						if (patched.length === 0) {
-							return 'already aligned';
-						}
-
-						fs.writeFileSync(fullPath, content);
-						return patched.join(', ');
-					}
-
-					fs.mkdirSync(path.dirname(fullPath), {recursive: true});
-					fs.writeFileSync(fullPath, freshConfig);
-					return 'created';
-				},
+				run: async () => writeSpeckitConfig(phase.root),
 			},
 		];
 
