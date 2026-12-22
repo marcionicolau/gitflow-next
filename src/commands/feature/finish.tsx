@@ -4,6 +4,7 @@ import {ConfirmInput, Select, Spinner} from '@inkjs/ui';
 import {type Gf2Config, integrationBranch, requireConfig} from '../../lib/config.js';
 import {currentBranch, git, isWorkingTreeClean, listBranches} from '../../lib/git.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
+import {EscCancel} from '../../lib/tui/cancel.js';
 
 type Phase =
 	| {name: 'load'}
@@ -60,6 +61,7 @@ export default function FeatureFinish() {
 		return (
 			<Box flexDirection="column">
 				<Text bold>Which feature branch do you want to finish?</Text>
+				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 				<Select
 					options={phase.branches.map(b => ({label: b, value: b}))}
 					onChange={branch => setPhase({name: 'confirm', config: phase.config, branch})}
@@ -76,6 +78,7 @@ export default function FeatureFinish() {
 					Merge <Text color="cyan" bold>{phase.branch}</Text> into <Text color="green" bold>{base}</Text> with --no-ff and delete the feature branch?
 				</Text>
 				<Box gap={1}>
+					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 					<ConfirmInput
 						defaultChoice="confirm"
 						onConfirm={() => setPhase({name: 'run', config: phase.config, branch: phase.branch})}

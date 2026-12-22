@@ -64,6 +64,7 @@ export default function SpecNew({args: [nameArg]}: Props) {
 				<Text bold>Spec name</Text>
 				<EditorInput
 				historyKind="spec-name"
+					onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})}
 					placeholder="e.g. user-auth"
 					onSubmit={value => {
 						const slug = kebabCase(value);

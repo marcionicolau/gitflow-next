@@ -6,6 +6,7 @@ import path from 'node:path';
 import {git, repoRoot} from '../../lib/git.js';
 import {commitTypeNames} from '../../lib/conventional.js';
 import {Failure, Hint, Success} from '../../lib/ui.js';
+import {EscCancel} from '../../lib/tui/cancel.js';
 
 const hookScript = `#!/bin/sh
 # gfn commit-msg hook — validates conventional commit format
@@ -100,6 +101,7 @@ export default function InstallHooks() {
 					Install a <Text bold>commit-msg</Text> hook enforcing conventional commits?
 					{phase.existing ? <Text color="yellow"> (an existing hook will be overwritten)</Text> : undefined}
 				</Text>
+				<EscCancel onCancel={() => setPhase({name: 'skip'})} />
 				<ConfirmInput
 					defaultChoice="confirm"
 					onConfirm={() => setPhase({name: 'run', hookPath: phase.hookPath})}

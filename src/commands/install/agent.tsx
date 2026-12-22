@@ -9,6 +9,7 @@ import {type Gf2Config, requireConfig, saveConfig} from '../../lib/config.js';
 import {repoRoot} from '../../lib/git.js';
 import {agentFiles, writeAgentFiles} from '../../lib/agentFiles.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
+import {EscCancel} from '../../lib/tui/cancel.js';
 
 const agentEnum = zod.enum(['claude', 'devin']);
 type Agent = zod.infer<typeof agentEnum>;
@@ -75,6 +76,7 @@ export default function InstallAgent({args: [agentArg], options: opts}: Props) {
 		return (
 			<Box flexDirection="column">
 				<Text bold>Which AI agents do you want to enable for this workflow?</Text>
+				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 				<MultiSelect
 					options={[
 						{

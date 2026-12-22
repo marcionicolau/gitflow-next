@@ -7,6 +7,7 @@ import {execa} from 'execa';
 import {isInsideRepo, repoRoot} from '../../lib/git.js';
 import {speckitConfigRelPath, writeSpeckitConfig} from '../../lib/speckit.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
+import {EscCancel} from '../../lib/tui/cancel.js';
 
 type Phase =
 	| {name: 'check'}
@@ -56,6 +57,7 @@ export default function InstallSpeckit() {
 					<Text color="yellow">  note: .specify/ not found — config is pre-seeded; bootstrap instructions follow</Text>
 				)}
 				<Box marginTop={1}>
+					<EscCancel onCancel={() => setPhase({name: 'skip'})} />
 					<ConfirmInput
 						defaultChoice="confirm"
 						onConfirm={() => setPhase({name: 'run', root: phase.root})}

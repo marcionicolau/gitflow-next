@@ -7,6 +7,7 @@ import {type BumpType, nextVersion, writeVersion} from './version.js';
 import {analyzeCommits, commitsSinceLastTag, type CommitAnalysis} from './conventional.js';
 import {updateChangelog} from './changelog.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from './ui.js';
+import {EscCancel} from './tui/cancel.js';
 
 export type FlowKind = 'release' | 'hotfix';
 
@@ -98,6 +99,7 @@ export function StartFlow({kind, bump, changelog = true}: {kind: FlowKind; bump?
 						{analysis.total > 0 && analysis.convTotal / Math.max(analysis.total, 1) < 0.5 ? ' — many non-conventional commits, verify manually' : ''}
 					</Hint>
 				) : undefined}
+				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
 				<Select options={options} onChange={version => setPhase({name: 'run', config, version})} />
 			</Box>
 		);

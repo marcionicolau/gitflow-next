@@ -10,6 +10,7 @@ import {repoRoot} from '../../lib/git.js';
 import {type AgentName, agentFiles, removeAgentFiles, writeAgentFiles} from '../../lib/agentFiles.js';
 import {writeSpeckitConfig} from '../../lib/speckit.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
+import {EscCancel} from '../../lib/tui/cancel.js';
 
 const agentEnum = zod.enum(['claude', 'devin']);
 
@@ -96,6 +97,7 @@ export default function AgentSwitch({args: [agentArg]}: Props) {
 		return (
 			<Box flexDirection="column">
 				<Text bold>Switch to which agent?</Text>
+				<EscCancel onCancel={() => setPhase({name: 'skip'})} />
 				<Select
 					options={[
 						{
@@ -142,6 +144,7 @@ export default function AgentSwitch({args: [agentArg]}: Props) {
 				{phase.speckit ? <Text>  · update spec-kit interop (.specify present)</Text> : undefined}
 				{alreadyOnly ? <Text dimColor>  note: {phase.target} is already the only enabled agent — setup will be refreshed</Text> : undefined}
 				<Box marginTop={1}>
+					<EscCancel onCancel={() => setPhase({name: 'skip'})} />
 					<ConfirmInput
 						defaultChoice="confirm"
 						onConfirm={() =>
