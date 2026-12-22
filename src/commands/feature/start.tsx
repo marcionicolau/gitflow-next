@@ -1,0 +1,172 @@
+import React, {useEffect, useState} from 'react';
+import {Box, Text} from 'ink';
+import {ConfirmInput, Spinner, TextInput} from '@inkjs/ui';
+import zod from 'zod';
+import {argument} from 'pastel';
+import {type Gf2Config, integrationBranch, requireConfig} from '../../lib/config.js';
+import {branchExists, currentBranch, git, isWorkingTreeClean} from '../../lib/git.js';
+import {kebabCase, scaffoldSpec} from '../../lib/specs.js';
+import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
+
+export const args = zod.tuple([
+	zod
+		.string()
+		.optional()
+		.describe(
+			argument({
+				name: 'name',
+				description: 'Feature name (kebab-case)',
+			}),
+		),
+]);
+
+type Props = {
+	args: zod.infer<typeof args>;
+};
+
+type Phase =
+	| {name: 'load'}
+	| {name: 'name'; config: Gf2Config}
+	| {name: 'spec'; config: Gf2Config; feature: string}
+	| {name: 'run'; config: Gf2Config; feature: string; withSpec: boolean}
+	| {name: 'done'; branch: string; specDir?: string}
+	| {name: 'error'; message: string};
+
+export default function FeatureStart({args: [nameArg]}: Props) {
+	const [phase, setPhase] = useState<Phase>({name: 'load'});
+
+	useEffect(() => {
+		(async () => {
+			let config: Gf2Config;
+			try {
+				config = await requireConfig();
+			} catch (error) {
+				setPhase({name: 'error', message: error instanceof Error ? error.message : String(error)});
+				return;
+			}
+
+			if (!(await isWorkingTreeClean())) {
+				setPhase({name: 'error', message: 'Working tree has uncommitted changes — commit or stash them first.'});
+				return;
+			}
+
+			const base = integrationBranch(config);
+			const current = await currentBranch();
+			if (current.startsWith(config.prefixes.feature)) {
+				setPhase({name: 'error', message: `Already on feature branch "${current}" — finish it first.`});
+				return;
+			}
+
+			if (!(await branchExists(base))) {
+				setPhase({name: 'error', message: `Integration branch "${base}" does not exist.`});
+				return;
+			}
+
+			if (nameArg) {
+				setPhase({name: 'spec', config, feature: kebabCase(nameArg)});
+			} else {
+				setPhase({name: 'name', config});
+			}
+		})();
+	}, [nameArg]);
+
+	if (phase.name === 'load') {
+		return <Spinner label="Checking repository…" />;
+	}
+
+	if (phase.name === 'error') {
+		return <Failure>{phase.message}</Failure>;
+	}
+
+	if (phase.name === 'name') {
+		return (
+			<Box flexDirection="column">
+				<Text bold>Feature name</Text>
+				<TextInput placeholder="e.g. user-auth" onSubmit={value => {
+					const feature = kebabCase(value);
+					if (!feature) {
+						setPhase({name: 'error', message: 'Feature name must contain at least one letter or digit.'});
+						return;
+					}
+
+					setPhase({name: 'spec', config: phase.config, feature});
+				}} />
+			</Box>
+		);
+	}
+
+	if (phase.name === 'spec') {
+		return (
+			<Box flexDirection="column">
+				<Box gap={1}>
+					<Text>Create a spec scaffold in specs/ for</Text>
+					<Text bold color="cyan">{phase.feature}</Text>
+					<Text>?</Text>
+					<ConfirmInput
+						defaultChoice="confirm"
+						onConfirm={() => setPhase({name: 'run', config: phase.config, feature: phase.feature, withSpec: true})}
+						onCancel={() => setPhase({name: 'run', config: phase.config, feature: phase.feature, withSpec: false})}
+					/>
+				</Box>
+				<Hint>Spec-driven development: spec.md → plan.md → tasks.md guide the implementing agent.</Hint>
+			</Box>
+		);
+	}
+
+	if (phase.name === 'run') {
+		const {config, feature, withSpec} = phase;
+		const branch = `${config.prefixes.feature}${feature}`;
+		const base = integrationBranch(config);
+		let specDir: string | undefined;
+
+		const steps: Step[] = [
+			{
+				title: `Check out ${base}`,
+				run: async () => {
+					await git(['checkout', base]);
+				},
+			},
+			{
+				title: `Create branch ${branch}`,
+				run: async () => {
+					if (await branchExists(branch)) {
+						throw new Error(`Branch "${branch}" already exists.`);
+					}
+
+					await git(['checkout', '-b', branch]);
+				},
+			},
+			...(withSpec
+				? [
+						{
+							title: 'Scaffold spec + commit',
+							run: async () => {
+								specDir = await scaffoldSpec(feature);
+								await git(['add', 'specs']);
+								await git(['commit', '-m', `chore(spec): scaffold spec for ${feature}`]);
+								return specDir;
+							},
+						} satisfies Step,
+					]
+				: []),
+		];
+
+		return (
+			<TaskRunner
+				steps={steps}
+				onFinish={error =>
+					setPhase(error ? {name: 'error', message: error.message} : {name: 'done', branch, specDir})
+				}
+			/>
+		);
+	}
+
+	return (
+		<Box flexDirection="column">
+			<Success>
+				Feature branch {phase.branch} ready{phase.specDir ? ` — spec at ${phase.specDir}` : ''}.
+			</Success>
+			<Hint>Fill in spec.md, plan.md and tasks.md, then implement task by task. Finish with: gf2 feature finish</Hint>
+		</Box>
+	);
+}
