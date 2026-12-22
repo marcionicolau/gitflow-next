@@ -10,6 +10,7 @@ gfn modernizes classic [git-flow](https://nvie.com/posts/a-successful-git-branch
 - **Spec-driven development** — every feature gets a `specs/NNN-<name>/` scaffold (spec → plan → tasks)
 - **Conventional commits enforced** — `@commitlint/config-conventional` types, validated by an optional hook
 - **Agent-native** — `gfn install agent {claude,devin}` writes workflow rules and skills your AI pair-programmer actually follows
+- **spec-kit interop** — `gfn install speckit` wires GitHub's spec-kit git extension into the same branch/semver lifecycle
 
 ## Install
 
@@ -123,6 +124,35 @@ specs/
 The spec is the contract between you and the implementing agent: it reads the spec before
 writing code and checks off tasks as they verifiably pass. `gfn spec new <name>` scaffolds
 a spec standalone; `gfn feature start` offers to create one automatically.
+
+## spec-kit integration
+
+gfn interoperates with [spec-kit](https://github.com/github/spec-kit) (GitHub's spec-driven
+development toolkit), in particular its **git extension**:
+
+```sh
+gfn install speckit
+```
+
+This writes or patches `.specify/extensions/git/git-config.yml` with two interop settings
+(your other keys are preserved):
+
+- **`branch_prefix: feature`** — spec-kit feature branches land in gfn's namespace as
+  `feature/NNN-slug`, so the whole gfn lifecycle applies: finish them with
+  `gfn feature finish`, release them with `gfn release start`
+- **`commit_style: conventional`** — spec-kit's auto-commit hooks produce conventional
+  commits, matching gfn's mandatory commit convention and semver inference
+
+Division of labor: **spec-kit owns the inner spec loop** (`/speckit-specify`, `/speckit-plan`,
+`/speckit-tasks`, `/speckit-implement` — run in your agent's chat); **gfn owns the branch
+and release lifecycle**. Branch creation works from both sides with the same numbering
+convention: gfn's own `feature start` also creates spec-kit-shaped `feature/NNN-slug`
+branches matching `specs/NNN-slug/` one-to-one.
+
+If spec-kit isn't initialized in the repo yet, the config is pre-seeded and you'll get the
+bootstrap instructions (`uv tool install specify-cli`, then `specify init .`). When
+`gfn install agent` detects `.specify/`, the generated `CLAUDE.md`/`AGENTS.md`/skill rules
+include the interop playbook automatically.
 
 ## Configuration
 
