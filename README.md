@@ -14,8 +14,19 @@ gfn modernizes classic [git-flow](https://nvie.com/posts/a-successful-git-branch
 
 ## Install
 
+The package is published to **GitHub Packages** as `@marcionicolau/gitflow-next`.
+GitHub Packages requires authentication even for public packages, so first add to `~/.npmrc`:
+
+```
+@marcionicolau:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN
+```
+
+The token can be a classic PAT with the `read:packages` scope — nothing else is needed
+for install-only use. Then:
+
 ```sh
-npm install -g gitflow-next    # or: pnpm add -g gitflow-next
+pnpm add -g @marcionicolau/gitflow-next    # or: npm install -g @marcionicolau/gitflow-next
 ```
 
 This exposes two equivalent bins: **`gitflow-next`** and the short **`gfn`** —
