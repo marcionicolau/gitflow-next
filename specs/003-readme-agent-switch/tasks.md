@@ -1,7 +1,3 @@
 # Tasks: readme-agent-switch
 
-<!-- Ordered, independently verifiable. One commit per task is a good default. -->
-
-- [ ] T1:
-- [ ] T2:
-- [ ] T3:
+- [ ] T1: Document `gfn agent switch` in README with examples; verify all referenced commands exist.

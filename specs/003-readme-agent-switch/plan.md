@@ -1,17 +1,13 @@
 # Implementation Plan: readme-agent-switch
 
-## Technical Context
-
-<!-- Stack, constraints, dependencies the agent must respect. -->
-
 ## Approach
 
-<!-- High-level design. Keep it short — details belong in code. -->
+Extend the "Agent integration" README section with an `agent switch` subsection including shell examples and sample interactive output, matching the established style (sh code fences, `#` comments).
 
 ## Files to Touch
 
--
+- README.md
 
 ## Risks
 
--
+- None.
