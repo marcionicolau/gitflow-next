@@ -1,17 +1,13 @@
 # Implementation Plan: readme-install-gpr
 
-## Technical Context
-
-<!-- Stack, constraints, dependencies the agent must respect. -->
-
 ## Approach
 
-<!-- High-level design. Keep it short — details belong in code. -->
+Edit the Install section of README.md.
 
 ## Files to Touch
 
--
+- README.md
 
 ## Risks
 
--
+- None.
