@@ -1,17 +1,16 @@
 # Implementation Plan: oss-community-setup
 
-## Technical Context
-
-<!-- Stack, constraints, dependencies the agent must respect. -->
-
 ## Approach
 
-<!-- High-level design. Keep it short — details belong in code. -->
+Standard community file set under .github/ plus root-level CONTRIBUTING/CODE_OF_CONDUCT/SECURITY; badges prepended to README intro.
 
 ## Files to Touch
 
--
+- .github/ISSUE_TEMPLATE/*.yml, config.yml
+- .github/pull_request_template.md
+- CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md
+- README.md
 
 ## Risks
 
--
+- None.

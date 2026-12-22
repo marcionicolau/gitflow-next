@@ -1,7 +1,5 @@
 # Tasks: oss-community-setup
 
-<!-- Ordered, independently verifiable. One commit per task is a good default. -->
-
-- [ ] T1:
-- [ ] T2:
-- [ ] T3:
+- [ ] T1: Issue templates + PR template.
+- [ ] T2: CONTRIBUTING, CODE_OF_CONDUCT, SECURITY.
+- [ ] T3: README badges.
