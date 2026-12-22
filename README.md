@@ -14,9 +14,9 @@ gf2 modernizes classic [git-flow](https://nvie.com/posts/a-successful-git-branch
 ## Install & build
 
 ```sh
-npm install
-npm run build
-npm link --global   # optional: puts `gf2` on your PATH
+pnpm install
+pnpm build
+pnpm link --global   # optional: puts `gf2` on your PATH
 ```
 
 ## Quick start
@@ -136,8 +136,8 @@ version bumped on `release start`/`hotfix start` automatically.
 ## Development
 
 ```sh
-npm run build       # tsc → build/
-npm run dev         # build + run
+pnpm build           # tsc → build/
+pnpm dev            # build + run
 node build/cli.js --help
 ```
 
