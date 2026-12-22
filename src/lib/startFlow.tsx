@@ -5,6 +5,7 @@ import {type Gf2Config, integrationBranch, requireConfig, saveConfig} from './co
 import {branchExists, currentBranch, git, isWorkingTreeClean} from './git.js';
 import {type BumpType, nextVersion, writeVersion} from './version.js';
 import {analyzeCommits, commitsSinceLastTag, type CommitAnalysis} from './conventional.js';
+import {updateChangelog} from './changelog.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from './ui.js';
 
 export type FlowKind = 'release' | 'hotfix';
@@ -16,7 +17,7 @@ type Phase =
 	| {name: 'done'; branch: string; version: string}
 	| {name: 'error'; message: string};
 
-export function StartFlow({kind, bump}: {kind: FlowKind; bump?: BumpType}) {
+export function StartFlow({kind, bump, changelog = true}: {kind: FlowKind; bump?: BumpType; changelog?: boolean}) {
 	const [phase, setPhase] = useState<Phase>({name: 'load'});
 
 	useEffect(() => {
@@ -140,6 +141,27 @@ export function StartFlow({kind, bump}: {kind: FlowKind; bump?: BumpType}) {
 				},
 			},
 		];
+
+		if (changelog) {
+			steps.push(
+				{
+					title: 'Update CHANGELOG.md',
+					run: async () => updateChangelog(version),
+				},
+				{
+					title: 'Commit changelog',
+					run: async () => {
+						const status = await git(['status', '--porcelain', 'CHANGELOG.md']);
+						if (!status) {
+							return 'no changes';
+						}
+
+						await git(['add', 'CHANGELOG.md']);
+						await git(['commit', '-m', `docs(changelog): update for ${version}`]);
+					},
+				},
+			);
+		}
 
 		return (
 			<TaskRunner
