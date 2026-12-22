@@ -1,12 +1,14 @@
 import React, {useEffect, useState} from 'react';
 import {Box, Text} from 'ink';
-import {ConfirmInput, Spinner, TextInput} from '@inkjs/ui';
+import {ConfirmInput, Spinner} from '@inkjs/ui';
 import zod from 'zod';
 import {argument} from 'pastel';
 import {type Gf2Config, integrationBranch, requireConfig} from '../../lib/config.js';
 import {branchExists, currentBranch, git, isWorkingTreeClean} from '../../lib/git.js';
 import {allocSpecId, kebabCase, scaffoldSpec} from '../../lib/specs.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
+import {EditorInput} from '../../lib/tui/editorInput.js';
+import {Chrome, KeyHints} from '../../lib/tui/chrome.js';
 
 export const args = zod.tuple([
 	zod
@@ -20,8 +22,13 @@ export const args = zod.tuple([
 		),
 ]);
 
+export const options = zod.object({
+	spec: zod.boolean().default(true).describe('Scaffold a spec (use --no-spec to skip)'),
+});
+
 type Props = {
 	args: zod.infer<typeof args>;
+	options: zod.infer<typeof options>;
 };
 
 type Phase =
@@ -32,7 +39,7 @@ type Phase =
 	| {name: 'done'; branch: string; specDir?: string}
 	| {name: 'error'; message: string};
 
-export default function FeatureStart({args: [nameArg]}: Props) {
+export default function FeatureStart({args: [nameArg], options: opts}: Props) {
 	const [phase, setPhase] = useState<Phase>({name: 'load'});
 
 	useEffect(() => {
@@ -63,12 +70,18 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 			}
 
 			if (nameArg) {
-				setPhase({name: 'spec', config, feature: kebabCase(nameArg)});
+				const feature = kebabCase(nameArg);
+				if (!opts.spec) {
+					setPhase({name: 'run', config, feature, withSpec: false});
+				} else {
+					const {id} = await allocSpecId(feature);
+					setPhase({name: 'run', config, feature, withSpec: true, specId: id});
+				}
 			} else {
 				setPhase({name: 'name', config});
 			}
 		})();
-	}, [nameArg]);
+	}, [nameArg, opts.spec]);
 
 	if (phase.name === 'load') {
 		return <Spinner label="Checking repository…" />;
@@ -81,16 +94,22 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 	if (phase.name === 'name') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Text bold>Feature name</Text>
-				<TextInput placeholder="e.g. user-auth" onSubmit={value => {
+				<EditorInput historyKind="feature-name" placeholder="e.g. user-auth" onSubmit={value => {
 					const feature = kebabCase(value);
 					if (!feature) {
 						setPhase({name: 'error', message: 'Feature name must contain at least one letter or digit.'});
 						return;
 					}
 
-					setPhase({name: 'spec', config: phase.config, feature});
+					if (!opts.spec) {
+						setPhase({name: 'run', config: phase.config, feature, withSpec: false});
+					} else {
+						setPhase({name: 'spec', config: phase.config, feature});
+					}
 				}} />
+				<KeyHints>↑/↓ history · enter submit</KeyHints>
 			</Box>
 		);
 	}
@@ -98,6 +117,7 @@ export default function FeatureStart({args: [nameArg]}: Props) {
 	if (phase.name === 'spec') {
 		return (
 			<Box flexDirection="column">
+				<Chrome />
 				<Box gap={1}>
 					<Text>Create a spec scaffold in specs/ for</Text>
 					<Text bold color="cyan">{phase.feature}</Text>
