@@ -1,7 +1,3 @@
 # Tasks: scriptable-feature-start
 
-<!-- Ordered, independently verifiable. One commit per task is a good default. -->
-
-- [ ] T1:
-- [ ] T2:
-- [ ] T3:
+- [ ] T1: Add --spec/--no-spec option, bypass confirm when set; verify non-tty end-to-end in scratch repo (AC-1/AC-2).
