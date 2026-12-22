@@ -1,17 +1,14 @@
 # Implementation Plan: github-packages-publish
 
-## Technical Context
-
-<!-- Stack, constraints, dependencies the agent must respect. -->
-
 ## Approach
 
-<!-- High-level design. Keep it short — details belong in code. -->
+Edit package.json (name, publishConfig, prepublishOnly). Refresh gh token with write:packages, write ~/.npmrc auth line, publish.
 
 ## Files to Touch
 
--
+- package.json
+- ~/.npmrc (outside repo)
 
 ## Risks
 
--
+- Scoped rename is invisible to consumers today (package never published anywhere) — no migration needed.
