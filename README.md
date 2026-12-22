@@ -82,6 +82,23 @@ gfn hotfix start          # patch branch from main
 gfn hotfix finish         # same merge/tag/backmerge dance
 ```
 
+## Scripting and agents
+
+Commands never prompt when given what they need:
+
+```sh
+gfn feature start login                  # add --no-spec to skip the spec
+gfn commit --type feat "add login"
+gfn feature finish login --yes
+gfn release start --bump minor
+gfn hotfix start --bump patch
+gfn install agent claude
+```
+
+Without a terminal, a command that would have to prompt prints what to pass and exits with
+status 1, as do failures and cancellations. `release finish` and `hotfix finish` always ask
+for confirmation, so run them in a terminal.
+
 ## Conventional commits
 
 Types per [@commitlint/config-conventional](https://github.com/conventional-changelog/commitlint/tree/master/@commitlint/config-conventional)

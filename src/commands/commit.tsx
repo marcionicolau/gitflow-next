@@ -9,6 +9,7 @@ import {Chrome, KeyHints} from '../lib/tui/chrome.js';
 import {git, isInsideRepo} from '../lib/git.js';
 import {Cancelled, Failure, Hint, Success} from '../lib/ui.js';
 import {EscCancel} from '../lib/tui/cancel.js';
+import {Interactive} from '../lib/tui/interactive.js';
 
 export const args = zod.tuple([
 	zod
@@ -109,13 +110,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 
 			setScopes(await mineScopes());
 
-			if (!draft.type) {
-				setPhase({name: 'type', draft});
-			} else if (!draft.message) {
-				setPhase({name: 'message', draft});
-			} else {
-				setPhase({name: 'scope', draft});
-			}
+			setPhase(draft.type ? nextAfterType(draft) : {name: 'type', draft});
 		})();
 	}, [messageArg, opts.type, opts.scope, opts.breaking]);
 
@@ -133,92 +128,100 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 
 	if (phase.name === 'type') {
 		return (
-			<Box flexDirection="column">
-				<Chrome />
-				<Staged files={files} />
-				<Text bold>Commit type</Text>
-				<EditorInput
-					key="type"
-					placeholder="type to filter"
-					suggestions={input => commitTypeNames.filter(t => t.startsWith(input.toLowerCase()))}
-					describe={name => commitTypes.find(t => t.type === name)?.description}
-					maxVisible={commitTypes.length}
-					validate={value =>
-						commitTypeNames.includes(value.trim().toLowerCase()) ? undefined : `Unknown type "${value}" — pick one from the list.`
-					}
-					onCancel={cancel}
-					onSubmit={value => setPhase(nextAfterType({...phase.draft, type: value.trim().toLowerCase()}))}
-				/>
-				<KeyHints>↑/↓ select · tab complete · enter confirm · esc cancel</KeyHints>
-			</Box>
+			<Interactive hint="Pass --type and a message.">
+				<Box flexDirection="column">
+					<Chrome />
+					<Staged files={files} />
+					<Text bold>Commit type</Text>
+					<EditorInput
+						key="type"
+						placeholder="type to filter"
+						suggestions={input => commitTypeNames.filter(t => t.startsWith(input.toLowerCase()))}
+						describe={name => commitTypes.find(t => t.type === name)?.description}
+						maxVisible={commitTypes.length}
+						validate={value =>
+							commitTypeNames.includes(value.trim().toLowerCase()) ? undefined : `Unknown type "${value}" — pick one from the list.`
+						}
+						onCancel={cancel}
+						onSubmit={value => setPhase(nextAfterType({...phase.draft, type: value.trim().toLowerCase()}))}
+					/>
+					<KeyHints>↑/↓ select · tab complete · enter confirm · esc cancel</KeyHints>
+				</Box>
+			</Interactive>
 		);
 	}
 
 	if (phase.name === 'scope') {
 		return (
-			<Box flexDirection="column">
-				<Chrome />
-				<Preview draft={{...phase.draft, scope: typed || undefined}} />
-				<Text>Scope <Text dimColor>(optional — enter to skip)</Text></Text>
-				<EditorInput
-					key="scope"
-					placeholder="e.g. auth"
-					suggestions={scopes}
-					historyKind="commit-scope"
-					onChange={setTyped}
-					onCancel={cancel}
-					onSubmit={value => {
-						setTyped('');
-						const draft = {...phase.draft, scope: value.trim() || undefined};
-						setPhase(draft.message ? {name: 'breaking', draft} : {name: 'message', draft});
-					}}
-				/>
-				<KeyHints>tab complete · ↑/↓ history & suggestions · enter submit · esc close list/cancel</KeyHints>
-			</Box>
+			<Interactive hint="Pass --type and a message.">
+				<Box flexDirection="column">
+					<Chrome />
+					<Preview draft={{...phase.draft, scope: typed || undefined}} />
+					<Text>Scope <Text dimColor>(optional — enter to skip)</Text></Text>
+					<EditorInput
+						key="scope"
+						placeholder="e.g. auth"
+						suggestions={scopes}
+						historyKind="commit-scope"
+						onChange={setTyped}
+						onCancel={cancel}
+						onSubmit={value => {
+							setTyped('');
+							const draft = {...phase.draft, scope: value.trim() || undefined};
+							setPhase(draft.message ? {name: 'breaking', draft} : {name: 'message', draft});
+						}}
+					/>
+					<KeyHints>tab complete · ↑/↓ history & suggestions · enter submit · esc close list/cancel</KeyHints>
+				</Box>
+			</Interactive>
 		);
 	}
 
 	if (phase.name === 'message') {
 		return (
-			<Box flexDirection="column">
-				<Chrome />
-				<Preview draft={{...phase.draft, message: typed || undefined}} />
-				<Text>
-					Message <Text dimColor>(imperative, lowercase, no period — e.g. "add login endpoint")</Text>
-				</Text>
-				<EditorInput
-					key="message"
-					historyKind="commit-message"
-					onChange={setTyped}
-					onCancel={cancel}
-					validate={value => (value.trim() ? undefined : 'Message cannot be empty.')}
-					onSubmit={value => {
-						setTyped('');
-						const draft = {...phase.draft, message: value.trim()};
-						setPhase(draft.type ? {name: 'breaking', draft} : {name: 'type', draft});
-					}}
-				/>
-				<KeyHints>↑/↓ history · ctrl+w delete word · enter submit · esc cancel</KeyHints>
-			</Box>
+			<Interactive hint="Pass --type and a message.">
+				<Box flexDirection="column">
+					<Chrome />
+					<Preview draft={{...phase.draft, message: typed || undefined}} />
+					<Text>
+						Message <Text dimColor>(imperative, lowercase, no period — e.g. "add login endpoint")</Text>
+					</Text>
+					<EditorInput
+						key="message"
+						historyKind="commit-message"
+						onChange={setTyped}
+						onCancel={cancel}
+						validate={value => (value.trim() ? undefined : 'Message cannot be empty.')}
+						onSubmit={value => {
+							setTyped('');
+							const draft = {...phase.draft, message: value.trim()};
+							setPhase(draft.type ? {name: 'breaking', draft} : {name: 'type', draft});
+						}}
+					/>
+					<KeyHints>↑/↓ history · ctrl+w delete word · enter submit · esc cancel</KeyHints>
+				</Box>
+			</Interactive>
 		);
 	}
 
 	if (phase.name === 'breaking') {
 		return (
-			<Box flexDirection="column">
-				<Chrome />
-				<Preview draft={phase.draft} />
-				<EscCancel onCancel={cancel} />
-				<Box gap={1}>
-					<Text>Breaking change?</Text>
-					<ConfirmInput
-						defaultChoice="cancel"
-						onConfirm={() => finish({...phase.draft, breaking: true})}
-						onCancel={() => finish(phase.draft)}
-					/>
+			<Interactive hint="Pass --type and a message.">
+				<Box flexDirection="column">
+					<Chrome />
+					<Preview draft={phase.draft} />
+					<EscCancel onCancel={cancel} />
+					<Box gap={1}>
+						<Text>Breaking change?</Text>
+						<ConfirmInput
+							defaultChoice="cancel"
+							onConfirm={() => finish({...phase.draft, breaking: true})}
+							onCancel={() => finish(phase.draft)}
+						/>
+					</Box>
+					<Hint>Breaking changes bump the major version on the next release. Esc cancels.</Hint>
 				</Box>
-				<Hint>Breaking changes bump the major version on the next release. Esc cancels.</Hint>
-			</Box>
+			</Interactive>
 		);
 	}
 

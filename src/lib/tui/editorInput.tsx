@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {Box, Text, useInput} from 'ink';
 import {historyFor, pushHistory} from './history.js';
 
@@ -20,55 +20,100 @@ export type EditorInputProps = {
 	onSubmit: (value: string) => void;
 };
 
-export function EditorInput({placeholder, suggestions, historyKind, defaultValue = '', describe, validate, onChange, onCancel, maxVisible = 6, onSubmit}: EditorInputProps) {
-	const [value, setValue] = useState(defaultValue);
-	const [cursor, setCursor] = useState(defaultValue.length);
+type Line = {
+	value: string;
+	cursor: number;
 	// -1: no highlight (list visible but passive); >= 0: highlighted row, Enter inserts.
-	const [highlight, setHighlight] = useState(-1);
-	const [dismissed, setDismissed] = useState(false);
-	const [historyIndex, setHistoryIndex] = useState(-1);
-	const [draft, setDraft] = useState('');
-	const [error, setError] = useState<string>();
+	highlight: number;
+	dismissed: boolean;
+	historyIndex: number;
+	draft: string;
+	error?: string;
+};
 
-	const source = typeof suggestions === 'function' ? suggestions(value) : (suggestions ?? []);
-	const filtered = source.filter(s => s.toLowerCase().includes(value.toLowerCase()) && s !== value);
-	const open = !dismissed && filtered.length > 0;
+export function EditorInput({placeholder, suggestions, historyKind, defaultValue = '', describe, validate, onChange, onCancel, maxVisible = 6, onSubmit}: EditorInputProps) {
+	// Keys that arrive together are handled before React re-renders, so handlers
+	// read and write this ref; the state copy only drives rendering.
+	const line = useRef<Line>({value: defaultValue, cursor: defaultValue.length, highlight: -1, dismissed: false, historyIndex: -1, draft: ''});
+	const submitted = useRef(false);
+	const [view, setView] = useState(line.current);
+	const {value, cursor, highlight, error} = view;
+
+	function matches(current: Line) {
+		const source = typeof suggestions === 'function' ? suggestions(current.value) : (suggestions ?? []);
+		return source.filter(s => s.toLowerCase().includes(current.value.toLowerCase()) && s !== current.value);
+	}
+
+	const filtered = matches(view);
+	const open = !view.dismissed && filtered.length > 0;
 	// Scroll the window so the highlighted row stays on screen.
 	const offset = Math.max(0, highlight - maxVisible + 1);
 	const visible = filtered.slice(offset, offset + maxVisible);
 	const inlineTop = filtered[0];
 
-	function change(next: string) {
-		setValue(next);
-		setError(undefined);
-		onChange?.(next);
+	function update(patch: Partial<Line>) {
+		const previous = line.current.value;
+		line.current = {...line.current, ...patch};
+		setView(line.current);
+		if (line.current.value !== previous) {
+			onChange?.(line.current.value);
+		}
 	}
 
-	function apply(next: string, nextCursor?: number) {
-		change(next);
-		setCursor(nextCursor ?? next.length);
-		setHighlight(-1);
-		setHistoryIndex(-1);
+	function apply(next: string, nextCursor = next.length) {
+		update({value: next, cursor: nextCursor, highlight: -1, historyIndex: -1, error: undefined});
+	}
+
+	function insert(text: string) {
+		const {value, cursor} = line.current;
+		apply(value.slice(0, cursor) + text + value.slice(cursor), cursor + text.length);
 	}
 
 	function submit(v: string) {
 		const problem = validate?.(v);
 		if (problem) {
-			setError(problem);
+			update({error: problem});
 			return;
 		}
 
+		submitted.current = true;
 		pushHistory(historyKind, v);
 		onSubmit(v);
 	}
 
+	// Enter: pick the highlighted suggestion, otherwise submit what is typed.
+	function confirm() {
+		const current = line.current;
+		const found = matches(current);
+		// In a described menu, Enter on a partial word takes the top match.
+		const picked = current.dismissed ? undefined : (found[current.highlight] ?? (describe && current.value ? found[0] : undefined));
+		if (picked === undefined) {
+			submit(current.value);
+			return;
+		}
+
+		update({dismissed: true});
+		apply(picked);
+		// A described menu picks in one step; plain autocomplete only inserts.
+		if (describe) {
+			submit(picked);
+		}
+	}
+
 	useInput((input, key) => {
+		if (submitted.current) {
+			return;
+		}
+
+		const current = line.current;
+		const {value, cursor} = current;
+		const found = matches(current);
+		const listOpen = !current.dismissed && found.length > 0;
 		const history = historyFor(historyKind);
 
 		if (key.escape) {
-			if (open) {
-				setDismissed(true);
-				setHighlight(-1);
+			if (listOpen) {
+				update({dismissed: true, highlight: -1});
 			} else {
 				onCancel?.();
 			}
@@ -77,97 +122,62 @@ export function EditorInput({placeholder, suggestions, historyKind, defaultValue
 		}
 
 		if (key.return) {
-			// In a described menu, Enter on a partial word takes the top match.
-			const picked = open ? (filtered[highlight] ?? (describe && value ? filtered[0] : undefined)) : undefined;
-			if (picked !== undefined) {
-				setDismissed(true);
-				apply(picked);
-				// A described menu picks in one step; plain autocomplete only inserts.
-				if (describe) {
-					submit(picked);
-				}
-
-				return;
-			}
-
-			submit(value);
+			confirm();
 			return;
 		}
 
 		if (key.upArrow || key.downArrow) {
 			const step = key.upArrow ? -1 : 1;
+			const {highlight, historyIndex} = current;
 			// An untouched empty prompt recalls history first; otherwise arrows walk the list.
 			const recall = historyIndex >= 0 || (key.upArrow && value === '' && highlight === -1 && history.length > 0);
-			if (open && !recall) {
-				setHighlight(h => (h === -1 && step === -1 ? filtered.length - 1 : (h + step + filtered.length) % filtered.length));
+			if (listOpen && !recall) {
+				update({highlight: highlight === -1 && step === -1 ? found.length - 1 : (highlight + step + found.length) % found.length});
 				return;
 			}
 
 			const next = Math.max(-1, Math.min(historyIndex - step, history.length - 1));
-			if (next === historyIndex) {
-				return;
+			if (next !== historyIndex) {
+				const draft = historyIndex === -1 ? value : current.draft;
+				const recalled = next === -1 ? draft : history[next]!;
+				update({draft, historyIndex: next, value: recalled, cursor: recalled.length, dismissed: true, error: undefined});
 			}
 
-			if (historyIndex === -1) {
-				setDraft(value);
-			}
-
-			const recalled = next === -1 ? draft : history[next]!;
-			setHistoryIndex(next);
-			change(recalled);
-			setCursor(recalled.length);
-			setDismissed(true);
 			return;
 		}
 
-		setDismissed(false);
+		update({dismissed: false});
 
-		if ((key.tab || (key.rightArrow && cursor === value.length)) && open) {
-			apply(filtered[highlight] ?? inlineTop!);
-			return;
-		}
-
-		if (key.leftArrow) {
-			setCursor(c => Math.max(0, c - 1));
-			return;
-		}
-
-		if (key.rightArrow) {
-			setCursor(c => Math.min(value.length, c + 1));
-			return;
-		}
-
-		if (key.backspace || key.delete) {
+		if ((key.tab || (key.rightArrow && cursor === value.length)) && found.length > 0 && !current.dismissed) {
+			apply(found[current.highlight] ?? found[0]!);
+		} else if (key.leftArrow) {
+			update({cursor: Math.max(0, cursor - 1)});
+		} else if (key.rightArrow) {
+			update({cursor: Math.min(value.length, cursor + 1)});
+		} else if (key.backspace || key.delete) {
 			if (cursor > 0) {
 				apply(value.slice(0, cursor - 1) + value.slice(cursor), cursor - 1);
 			}
-
-			return;
-		}
-
-		if (key.ctrl && (input === 'a' || input === 'e')) {
-			setCursor(input === 'a' ? 0 : value.length);
-			return;
-		}
-
-		if (key.ctrl && input === 'w') {
+		} else if (key.ctrl && (input === 'a' || input === 'e')) {
+			update({cursor: input === 'a' ? 0 : value.length});
+		} else if (key.ctrl && input === 'w') {
 			const head = value.slice(0, cursor).replace(/\S+\s*$/, '');
 			apply(head + value.slice(cursor), head.length);
-			return;
-		}
-
-		if (key.ctrl && input === 'u') {
+		} else if (key.ctrl && input === 'u') {
 			apply('', 0);
-			return;
-		}
-
-		if (key.ctrl && input === 'k') {
+		} else if (key.ctrl && input === 'k') {
 			apply(value.slice(0, cursor), cursor);
-			return;
-		}
+		} else if (!key.ctrl && !key.meta && !key.tab && input) {
+			// A paste or a burst arrives as one string, possibly ending in Enter.
+			const enter = /[\r\n]+$/.test(input);
+			const text = input.replace(/[\r\n]+$/, '').replace(/[\u0000-\u001f\u007f]+/g, ' ');
+			if (text) {
+				insert(text);
+			}
 
-		if (!key.ctrl && !key.meta && input) {
-			apply(value.slice(0, cursor) + input + value.slice(cursor), cursor + input.length);
+			if (enter) {
+				confirm();
+			}
 		}
 	});
 

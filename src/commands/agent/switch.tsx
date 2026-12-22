@@ -11,6 +11,7 @@ import {type AgentName, agentFiles, removeAgentFiles, writeAgentFiles} from '../
 import {writeSpeckitConfig} from '../../lib/speckit.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
 import {EscCancel} from '../../lib/tui/cancel.js';
+import {Interactive} from '../../lib/tui/interactive.js';
 
 const agentEnum = zod.enum(['claude', 'devin']);
 
@@ -95,65 +96,69 @@ export default function AgentSwitch({args: [agentArg]}: Props) {
 
 	if (phase.name === 'pick') {
 		return (
-			<Box flexDirection="column">
-				<Text bold>Switch to which agent?</Text>
-				<EscCancel onCancel={() => setPhase({name: 'skip'})} />
-				<Select
-					options={[
-						{
-							label: 'claude — CLAUDE.md workflow rules + /gfn-feature, /gfn-release, /gfn-spec slash commands',
-							value: 'claude' as const,
-						},
-						{
-							label: 'devin — AGENTS.md workflow rules + .devin/skills/gfn-workflow skill',
-							value: 'devin' as const,
-						},
-					]}
-					onChange={async selected => {
-						const target = selected as AgentName;
-						const root = await repoRoot();
-						const others = phase.config.agents.filter(a => a !== target) as AgentName[];
-						setPhase({
-							name: 'confirm',
-							config: phase.config,
-							target,
-							others,
-							removable: removablePaths(root, phase.config, others),
-							speckit: fs.existsSync(path.join(root, '.specify')),
-						});
-					}}
-				/>
-			</Box>
+			<Interactive hint="Run it in a terminal.">
+				<Box flexDirection="column">
+					<Text bold>Switch to which agent?</Text>
+					<EscCancel onCancel={() => setPhase({name: 'skip'})} />
+					<Select
+						options={[
+							{
+								label: 'claude — CLAUDE.md workflow rules + /gfn-feature, /gfn-release, /gfn-spec slash commands',
+								value: 'claude' as const,
+							},
+							{
+								label: 'devin — AGENTS.md workflow rules + .devin/skills/gfn-workflow skill',
+								value: 'devin' as const,
+							},
+						]}
+						onChange={async selected => {
+							const target = selected as AgentName;
+							const root = await repoRoot();
+							const others = phase.config.agents.filter(a => a !== target) as AgentName[];
+							setPhase({
+								name: 'confirm',
+								config: phase.config,
+								target,
+								others,
+								removable: removablePaths(root, phase.config, others),
+								speckit: fs.existsSync(path.join(root, '.specify')),
+							});
+						}}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 
 	if (phase.name === 'confirm') {
 		const alreadyOnly = phase.others.length === 0 && phase.config.agents.includes(phase.target);
 		return (
-			<Box flexDirection="column">
-				<Text bold>Switch agent integration to {phase.target}:</Text>
-				<Text>  · write/update {phase.target} files (managed docs merged, user content preserved)</Text>
-				{phase.removable.length > 0 ? (
-					<>
-						<Text color="yellow">  · remove {phase.others.join(', ')} integration files:</Text>
-						{phase.removable.map(p => (
-							<Text key={p} color="yellow">    - {p}</Text>
-						))}
-					</>
-				) : undefined}
-				{phase.speckit ? <Text>  · update spec-kit interop (.specify present)</Text> : undefined}
-				{alreadyOnly ? <Text dimColor>  note: {phase.target} is already the only enabled agent — setup will be refreshed</Text> : undefined}
-				<Box marginTop={1}>
-					<EscCancel onCancel={() => setPhase({name: 'skip'})} />
-					<ConfirmInput
-						defaultChoice="confirm"
-						onConfirm={() =>
-							setPhase({name: 'run', config: phase.config, target: phase.target, others: phase.others, speckit: phase.speckit})
-						}
-						onCancel={() => setPhase({name: 'skip'})}
-					/>
+			<Interactive hint="Run it in a terminal.">
+				<Box flexDirection="column">
+					<Text bold>Switch agent integration to {phase.target}:</Text>
+					<Text>  · write/update {phase.target} files (managed docs merged, user content preserved)</Text>
+					{phase.removable.length > 0 ? (
+						<>
+							<Text color="yellow">  · remove {phase.others.join(', ')} integration files:</Text>
+							{phase.removable.map(p => (
+								<Text key={p} color="yellow">    - {p}</Text>
+							))}
+						</>
+					) : undefined}
+					{phase.speckit ? <Text>  · update spec-kit interop (.specify present)</Text> : undefined}
+					{alreadyOnly ? <Text dimColor>  note: {phase.target} is already the only enabled agent — setup will be refreshed</Text> : undefined}
+					<Box marginTop={1}>
+						<EscCancel onCancel={() => setPhase({name: 'skip'})} />
+						<ConfirmInput
+							defaultChoice="confirm"
+							onConfirm={() =>
+								setPhase({name: 'run', config: phase.config, target: phase.target, others: phase.others, speckit: phase.speckit})
+							}
+							onCancel={() => setPhase({name: 'skip'})}
+						/>
+					</Box>
 				</Box>
-			</Box>
+			</Interactive>
 		);
 	}
 

@@ -83,7 +83,8 @@ export function TaskRunner({
 
 	return (
 		<Box flexDirection="column">
-			<Static items={finished}>
+			{/* Piped output keeps just the final result. */}
+			<Static items={(stdout as unknown as {isTTY?: boolean} | undefined)?.isTTY ? finished : []}>
 				{({step, index}) => {
 					const failed = states[index] === 'failed';
 					const elapsed = durations[index] ?? 0;
@@ -128,7 +129,15 @@ export function Success({children}: {children: React.ReactNode}) {
 	);
 }
 
+// Scripts and agents rely on the exit status.
+function useFailedExit() {
+	useEffect(() => {
+		process.exitCode = 1;
+	}, []);
+}
+
 export function Failure({children}: {children: React.ReactNode}) {
+	useFailedExit();
 	return (
 		<Box marginTop={1}>
 			<StatusMessage variant="error">{children}</StatusMessage>
@@ -137,6 +146,7 @@ export function Failure({children}: {children: React.ReactNode}) {
 }
 
 export function Cancelled({children}: {children: React.ReactNode}) {
+	useFailedExit();
 	return (
 		<Box marginTop={1}>
 			<Text color="yellow">⊘ {children}</Text>

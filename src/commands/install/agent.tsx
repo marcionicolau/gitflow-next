@@ -10,6 +10,7 @@ import {repoRoot} from '../../lib/git.js';
 import {agentFiles, writeAgentFiles} from '../../lib/agentFiles.js';
 import {Failure, Hint, Success, TaskRunner, type Step} from '../../lib/ui.js';
 import {EscCancel} from '../../lib/tui/cancel.js';
+import {Interactive} from '../../lib/tui/interactive.js';
 
 const agentEnum = zod.enum(['claude', 'devin']);
 type Agent = zod.infer<typeof agentEnum>;
@@ -74,30 +75,32 @@ export default function InstallAgent({args: [agentArg], options: opts}: Props) {
 
 	if (phase.name === 'pick') {
 		return (
-			<Box flexDirection="column">
-				<Text bold>Which AI agents do you want to enable for this workflow?</Text>
-				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
-				<MultiSelect
-					options={[
-						{
-							label: 'claude — CLAUDE.md workflow rules + /gfn-feature, /gfn-release, /gfn-spec slash commands',
-							value: 'claude' as const,
-						},
-						{
-							label: 'devin — AGENTS.md workflow rules + .devin/skills/gfn-workflow skill',
-							value: 'devin' as const,
-						},
-					]}
-					onSubmit={agents => {
-						if (agents.length === 0) {
-							setPhase({name: 'error', message: 'No agents selected.'});
-							return;
-						}
+			<Interactive hint="Pass claude, devin or --all.">
+				<Box flexDirection="column">
+					<Text bold>Which AI agents do you want to enable for this workflow?</Text>
+					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
+					<MultiSelect
+						options={[
+							{
+								label: 'claude — CLAUDE.md workflow rules + /gfn-feature, /gfn-release, /gfn-spec slash commands',
+								value: 'claude' as const,
+							},
+							{
+								label: 'devin — AGENTS.md workflow rules + .devin/skills/gfn-workflow skill',
+								value: 'devin' as const,
+							},
+						]}
+						onSubmit={agents => {
+							if (agents.length === 0) {
+								setPhase({name: 'error', message: 'No agents selected.'});
+								return;
+							}
 
-						setPhase({name: 'run', config: phase.config, agents: agents as Agent[]});
-					}}
-				/>
-			</Box>
+							setPhase({name: 'run', config: phase.config, agents: agents as Agent[]});
+						}}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 

@@ -7,6 +7,7 @@ import {git, repoRoot} from '../../lib/git.js';
 import {commitTypeNames} from '../../lib/conventional.js';
 import {Failure, Hint, Success} from '../../lib/ui.js';
 import {EscCancel} from '../../lib/tui/cancel.js';
+import {Interactive} from '../../lib/tui/interactive.js';
 
 const hookScript = `#!/bin/sh
 # gfn commit-msg hook — validates conventional commit format
@@ -96,18 +97,20 @@ export default function InstallHooks() {
 
 	if (phase.name === 'confirm') {
 		return (
-			<Box flexDirection="column">
-				<Text>
-					Install a <Text bold>commit-msg</Text> hook enforcing conventional commits?
-					{phase.existing ? <Text color="yellow"> (an existing hook will be overwritten)</Text> : undefined}
-				</Text>
-				<EscCancel onCancel={() => setPhase({name: 'skip'})} />
-				<ConfirmInput
-					defaultChoice="confirm"
-					onConfirm={() => setPhase({name: 'run', hookPath: phase.hookPath})}
-					onCancel={() => setPhase({name: 'skip'})}
-				/>
-			</Box>
+			<Interactive hint="Run it in a terminal.">
+				<Box flexDirection="column">
+					<Text>
+						Install a <Text bold>commit-msg</Text> hook enforcing conventional commits?
+						{phase.existing ? <Text color="yellow"> (an existing hook will be overwritten)</Text> : undefined}
+					</Text>
+					<EscCancel onCancel={() => setPhase({name: 'skip'})} />
+					<ConfirmInput
+						defaultChoice="confirm"
+						onConfirm={() => setPhase({name: 'run', hookPath: phase.hookPath})}
+						onCancel={() => setPhase({name: 'skip'})}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 

@@ -8,6 +8,7 @@ import {kebabCase, scaffoldSpec} from '../../lib/specs.js';
 import {Failure, Success} from '../../lib/ui.js';
 import {EditorInput} from '../../lib/tui/editorInput.js';
 import {Chrome, KeyHints} from '../../lib/tui/chrome.js';
+import {Interactive} from '../../lib/tui/interactive.js';
 
 export const args = zod.tuple([
 	zod
@@ -59,24 +60,26 @@ export default function SpecNew({args: [nameArg]}: Props) {
 
 	if (phase.name === 'input') {
 		return (
-			<Box flexDirection="column">
-			<Chrome />
-				<Text bold>Spec name</Text>
-				<EditorInput
-				historyKind="spec-name"
-					onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})}
-					placeholder="e.g. user-auth"
-					onSubmit={value => {
-						const slug = kebabCase(value);
-						if (!slug) {
-							setPhase({name: 'error', message: 'Spec name must contain at least one letter or digit.'});
-							return;
-						}
+			<Interactive hint="Pass the spec name.">
+				<Box flexDirection="column">
+				<Chrome />
+					<Text bold>Spec name</Text>
+					<EditorInput
+					historyKind="spec-name"
+						onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})}
+						placeholder="e.g. user-auth"
+						onSubmit={value => {
+							const slug = kebabCase(value);
+							if (!slug) {
+								setPhase({name: 'error', message: 'Spec name must contain at least one letter or digit.'});
+								return;
+							}
 
-						setPhase({name: 'run', specName: slug});
-					}}
-				/>
-			</Box>
+							setPhase({name: 'run', specName: slug});
+						}}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 

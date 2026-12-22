@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Box, Text} from 'ink';
-import {ConfirmInput, Select, Spinner, TextInput} from '@inkjs/ui';
+import {ConfirmInput, Select, Spinner} from '@inkjs/ui';
 import zod from 'zod';
 import {type Gf2Config, loadConfig, saveConfig} from '../lib/config.js';
 import {branchExists, currentBranch, defaultBranch, git, hasCommits, isInsideRepo, repoRoot} from '../lib/git.js';
@@ -9,6 +9,8 @@ import {Failure, Hint, Success, TaskRunner, type Step} from '../lib/ui.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {EscCancel} from '../lib/tui/cancel.js';
+import {EditorInput} from '../lib/tui/editorInput.js';
+import {Interactive} from '../lib/tui/interactive.js';
 
 export const options = zod.object({
 	mode: zod.enum(['git-flow', 'main']).optional().describe('Workflow mode'),
@@ -100,97 +102,110 @@ export default function Init({options: opts}: Props) {
 
 	if (phase.name === 'mode') {
 		return (
-			<Box flexDirection="column">
-				<Text bold>Choose a workflow mode</Text>
-				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
-				<Select
-					options={[
-						{label: 'git-flow — main + dev integration branch, release branches (classic, structured)', value: 'git-flow' as const},
-						{label: 'main — single-branch workflow: short-lived features merge straight to main (modern, lean)', value: 'main' as const},
-					]}
-					onChange={mode => setPhase({name: 'main', mode: mode as Gf2Config['mode']})}
-				/>
-			</Box>
+			<Interactive hint="Use gfn init --yes.">
+				<Box flexDirection="column">
+					<Text bold>Choose a workflow mode</Text>
+					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
+					<Select
+						options={[
+							{label: 'git-flow — main + dev integration branch, release branches (classic, structured)', value: 'git-flow' as const},
+							{label: 'main — single-branch workflow: short-lived features merge straight to main (modern, lean)', value: 'main' as const},
+						]}
+						onChange={mode => setPhase({name: 'main', mode: mode as Gf2Config['mode']})}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 
 	if (phase.name === 'main') {
 		return (
-			<Box flexDirection="column">
-				<Text>Main branch name (default: {defaults.main})</Text>
-				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
-				<TextInput
-					placeholder={defaults.main}
-					onSubmit={value => {
-						const main = value.trim() || defaults.main;
-						setPhase(phase.mode === 'git-flow' ? {name: 'dev', mode: phase.mode, main} : {name: 'version', mode: phase.mode, main, dev: main});
-					}}
-				/>
-			</Box>
+			<Interactive hint="Use gfn init --yes.">
+				<Box flexDirection="column">
+					<Text>Main branch name (default: {defaults.main})</Text>
+					<EditorInput
+						key="main"
+						onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})}
+						placeholder={defaults.main}
+						onSubmit={value => {
+							const main = value.trim() || defaults.main;
+							setPhase(phase.mode === 'git-flow' ? {name: 'dev', mode: phase.mode, main} : {name: 'version', mode: phase.mode, main, dev: main});
+						}}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 
 	if (phase.name === 'dev') {
 		return (
-			<Box flexDirection="column">
-				<Text>Integration (develop) branch name (default: develop)</Text>
-				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
-				<TextInput
-					placeholder="develop"
-					onSubmit={value => {
-						const dev = value.trim() || 'develop';
-						setPhase({name: 'version', mode: phase.mode, main: phase.main, dev});
-					}}
-				/>
-			</Box>
+			<Interactive hint="Use gfn init --yes.">
+				<Box flexDirection="column">
+					<Text>Integration (develop) branch name (default: develop)</Text>
+					<EditorInput
+						key="dev"
+						onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})}
+						placeholder="develop"
+						onSubmit={value => {
+							const dev = value.trim() || 'develop';
+							setPhase({name: 'version', mode: phase.mode, main: phase.main, dev});
+						}}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 
 	if (phase.name === 'version') {
 		return (
-			<Box flexDirection="column">
-				<Text>Initial version (default: {defaults.version})</Text>
-				<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
-				<TextInput
-					placeholder={defaults.version}
-					onSubmit={value => {
-						const version = value.trim() || defaults.version;
-						setPhase({
-							name: 'confirm',
-							config: {
-								version,
-								mode: phase.mode,
-								branches: {main: phase.main, dev: phase.dev},
-								prefixes: {feature: 'feature/', release: 'release/', hotfix: 'hotfix/'},
-								versionFiles: fs.existsSync('package.json') ? ['package.json'] : [],
-								agents: [],
-							},
-						});
-					}}
-				/>
-			</Box>
+			<Interactive hint="Use gfn init --yes.">
+				<Box flexDirection="column">
+					<Text>Initial version (default: {defaults.version})</Text>
+					<EditorInput
+						key="version"
+						onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})}
+						placeholder={defaults.version}
+						onSubmit={value => {
+							const version = value.trim() || defaults.version;
+							setPhase({
+								name: 'confirm',
+								config: {
+									version,
+									mode: phase.mode,
+									branches: {main: phase.main, dev: phase.dev},
+									prefixes: {feature: 'feature/', release: 'release/', hotfix: 'hotfix/'},
+									versionFiles: fs.existsSync('package.json') ? ['package.json'] : [],
+									agents: [],
+								},
+							});
+						}}
+					/>
+				</Box>
+			</Interactive>
 		);
 	}
 
 	if (phase.name === 'confirm') {
 		const {config} = phase;
 		return (
-			<Box flexDirection="column">
-				<Text bold>Initialize gfn with:</Text>
-				<Text>  mode:     {config.mode}</Text>
-				<Text>  main:    {config.branches.main}</Text>
-				{config.mode === 'git-flow' ? <Text>  dev:      {config.branches.dev}</Text> : undefined}
-				<Text>  version:  {config.version}</Text>
-				<Box marginTop={1} gap={1}>
-					<Text>Proceed?</Text>
-					<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
-					<ConfirmInput
-						defaultChoice="confirm"
-						onConfirm={() => setPhase({name: 'run', config})}
-						onCancel={() => setPhase({name: 'error', message: 'Aborted.'})}
-					/>
+			<Interactive hint="Use gfn init --yes.">
+				<Box flexDirection="column">
+					<Text bold>Initialize gfn with:</Text>
+					<Text>  mode:     {config.mode}</Text>
+					<Text>  main:    {config.branches.main}</Text>
+					{config.mode === 'git-flow' ? <Text>  dev:      {config.branches.dev}</Text> : undefined}
+					<Text>  version:  {config.version}</Text>
+					<Box marginTop={1} gap={1}>
+						<Text>Proceed?</Text>
+						<EscCancel onCancel={() => setPhase({name: 'error', message: 'Cancelled — nothing changed.'})} />
+						<ConfirmInput
+							defaultChoice="confirm"
+							onConfirm={() => setPhase({name: 'run', config})}
+							onCancel={() => setPhase({name: 'error', message: 'Aborted.'})}
+						/>
+					</Box>
 				</Box>
-			</Box>
+			</Interactive>
 		);
 	}
 
