@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.1.3 (2026-12-22)
+
+### Features
+
+* **cli:** make prompts scriptable and fail cleanly without a terminal (afc5da2)
+* **status:** suggest next commands on the dashboard (305cfe6)
+* **tui:** cancel any prompt with esc (8c00e19)
+* **commit:** add staged summary, type menu and header preview (9817f4f)
+* **tui:** keep finished steps in scrollback with progress and timing (5195d1a)
+* **tui:** add menu, inline validation and esc to editor input (a371419)
+* **tui:** persist input history per repository (084f871)
+
+### Bug Fixes
+
+* **cli:** print output when stdout is not a terminal (318b4d3)
+* **tui:** handle keys that arrive in one burst (01afac2)
+
 ## 0.1.2 (2026-12-22)
 
 ### Features
