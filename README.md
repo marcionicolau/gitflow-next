@@ -79,7 +79,7 @@ Commands never prompt when given what they need:
 
 ```sh
 gfn feature start login                  # add --no-spec to skip the spec
-gfn commit --type feat "add login"
+gfn commit --type feat "add login"       # or: --message "add login"
 gfn feature finish login --yes
 gfn release start --bump minor
 gfn hotfix start --bump patch
