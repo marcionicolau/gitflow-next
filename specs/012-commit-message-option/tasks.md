@@ -1,7 +1,4 @@
 # Tasks: commit-message-option
 
-<!-- Ordered, independently verifiable. One commit per task is a good default. -->
-
-- [ ] T1:
-- [ ] T2:
-- [ ] T3:
+- [x] T1: Add `--message` to `gfn commit`, reject it alongside the positional message, and verify without a terminal in a scratch repo (AC-1 to AC-4).
+- [x] T2: Mention `--message` in the README.

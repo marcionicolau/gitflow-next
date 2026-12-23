@@ -1,17 +1,14 @@
 # Implementation Plan: commit-message-option
 
-## Technical Context
-
-<!-- Stack, constraints, dependencies the agent must respect. -->
-
 ## Approach
 
-<!-- High-level design. Keep it short — details belong in code. -->
+Add a `message` option to commit.tsx and resolve it with the positional argument into one value before the existing flow. Reject the call when both are given.
 
 ## Files to Touch
 
--
+- src/commands/commit.tsx
+- README.md
 
 ## Risks
 
--
+- None.

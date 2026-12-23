@@ -29,6 +29,7 @@ export const options = zod.object({
 		.optional()
 		.describe('Commit type'),
 	scope: zod.string().optional().describe('Commit scope'),
+	message: zod.string().optional().describe('Commit message (same as the message argument)'),
 	breaking: zod.boolean().default(false).describe('Mark as breaking change'),
 });
 
@@ -64,7 +65,8 @@ function nextAfterType(draft: Draft): Phase {
 	return draft.message ? {name: 'breaking', draft} : {name: 'message', draft};
 }
 
-export default function Commit({args: [messageArg], options: opts}: Props) {
+export default function Commit({args: [positionalMessage], options: opts}: Props) {
+	const messageArg = positionalMessage ?? opts.message;
 	const [phase, setPhase] = useState<Phase>({name: 'check'});
 	const [scopes, setScopes] = useState<string[]>([]);
 	const [files, setFiles] = useState<string[]>([]);
@@ -73,6 +75,11 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 
 	useEffect(() => {
 		(async () => {
+			if (positionalMessage !== undefined && opts.message !== undefined) {
+				setPhase({name: 'error', message: 'Pass the message as an argument or with --message, not both.'});
+				return;
+			}
+
 			if (!(await isInsideRepo())) {
 				setPhase({name: 'error', message: 'Not inside a git repository.'});
 				return;
@@ -112,7 +119,7 @@ export default function Commit({args: [messageArg], options: opts}: Props) {
 
 			setPhase(draft.type ? nextAfterType(draft) : {name: 'type', draft});
 		})();
-	}, [messageArg, opts.type, opts.scope, opts.breaking]);
+	}, [messageArg, positionalMessage, opts.message, opts.type, opts.scope, opts.breaking]);
 
 	if (phase.name === 'check') {
 		return <Spinner label="Checking staged changes…" />;
