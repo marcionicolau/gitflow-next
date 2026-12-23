@@ -8,6 +8,12 @@ All notable changes to this project are documented in this file.
 
 * **commit:** add message option (db0f6f5)
 
+## 0.1.4 (2026-12-23)
+
+### Bug Fixes
+
+* **build:** bundle ui dependencies to support strict pnpm installs (e24fa3e)
+
 ## 0.1.3 (2026-12-22)
 
 ### Features
