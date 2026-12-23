@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/github/license/marcionicolau/gitflow-next)](LICENSE)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow.svg)](https://conventionalcommits.org)
 [![node >=20](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](https://nodejs.org)
-[![package](https://img.shields.io/badge/npm-github%20packages-blue)](https://github.com/marcionicolau/gitflow-next/packages)
+[![npm](https://img.shields.io/npm/v/@causerie/gitflow-next)](https://www.npmjs.com/package/@causerie/gitflow-next)
 
 A TypeScript/[Ink](https://github.com/vadimdemedes/ink) CLI for branching workflows in modern,
 AI-agentic, spec-driven development. Interactive when you want it, scriptable when your agent needs it.
@@ -20,19 +20,10 @@ gfn modernizes classic [git-flow](https://nvie.com/posts/a-successful-git-branch
 
 ## Install
 
-The package is published to **GitHub Packages** as `@marcionicolau/gitflow-next`.
-GitHub Packages requires authentication even for public packages, so first add to `~/.npmrc`:
-
-```
-@marcionicolau:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN
-```
-
-The token can be a classic PAT with the `read:packages` scope — nothing else is needed
-for install-only use. Then:
+The package is published to npm as [`@causerie/gitflow-next`](https://www.npmjs.com/package/@causerie/gitflow-next):
 
 ```sh
-pnpm add -g @marcionicolau/gitflow-next    # or: npm install -g @marcionicolau/gitflow-next
+pnpm add -g @causerie/gitflow-next    # or: npm install -g @causerie/gitflow-next
 ```
 
 This exposes two equivalent bins: **`gitflow-next`** and the short **`gfn`** —
@@ -88,7 +79,7 @@ Commands never prompt when given what they need:
 
 ```sh
 gfn feature start login                  # add --no-spec to skip the spec
-gfn commit --type feat "add login"
+gfn commit --type feat "add login"       # or: --message "add login"
 gfn feature finish login --yes
 gfn release start --bump minor
 gfn hotfix start --bump patch
@@ -255,10 +246,16 @@ version bumped on `release start`/`hotfix start` automatically.
 ## Development
 
 ```sh
-pnpm build           # typecheck + esbuild → build/
+pnpm build          # typecheck + esbuild → build/
 pnpm dev            # build + run
 node build/cli.js --help
 ```
 
 Built with [Pastel](https://github.com/vadimdemedes/pastel) — commands live in `src/commands/`,
 shared workflow logic in `src/lib/`.
+
+`scripts/build.mjs` bundles Pastel and `@inkjs/ui` into the published package, because
+`@inkjs/ui` imports `react` without declaring it and crashes under strict pnpm installs.
+Both are therefore `devDependencies`. When you add a runtime dependency, either list it in
+`dependencies` and in the script's `external` array, or keep it in `devDependencies` to have
+it bundled.
