@@ -255,7 +255,7 @@ version bumped on `release start`/`hotfix start` automatically.
 ## Development
 
 ```sh
-pnpm build           # tsc → build/
+pnpm build           # typecheck + esbuild → build/
 pnpm dev            # build + run
 node build/cli.js --help
 ```
