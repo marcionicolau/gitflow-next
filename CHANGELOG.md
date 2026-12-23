@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 0.2.1 (2026-12-23)
+
+### Bug Fixes
+
+* **cli:** report gfn's own version outside its repository (fc1ee01)
+
 ## 0.2.0 (2026-12-23)
 
 ### Features
