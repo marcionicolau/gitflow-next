@@ -1,6 +1,6 @@
 {
   "name": "@causerie/gitflow-next",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "gitflow-next: branching workflow CLI for AI-agentic, spec-driven development",
   "type": "module",
   "bin": {
